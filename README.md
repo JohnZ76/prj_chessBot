@@ -1,0 +1,148 @@
+# ChessBot MVP
+
+Python FastAPI backend using `python-chess` and Stockfish.
+
+## Setup
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+```
+
+Stockfish is configured through `STOCKFISH_PATH`. On this machine the detected path is:
+
+```text
+C:\stockfish\stockfish.exe
+```
+
+## Run
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Open:
+
+- `GET /health`
+- `GET /engine/status`
+- `POST /engine/best-move`
+- `POST /engine/candidates`
+- `POST /engine/style-move`
+- `POST /engine/style-move/from-pgn`
+
+Open the built-in web page at:
+
+```text
+http://127.0.0.1:8000/
+```
+
+The page lets you paste PGN text, enter a FEN, tune the weights, and choose a
+style-aware bot move without manually pasting the style profile JSON.
+
+Example:
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/best-move `
+  -ContentType "application/json" `
+  -Body '{"fen":"startpos","time_limit":0.1}'
+```
+
+Return 5 to 10 ranked candidate moves with Stockfish scores:
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/candidates `
+  -ContentType "application/json" `
+  -Body '{"fen":"startpos","count":5,"time_limit":0.2}'
+```
+
+Each candidate includes:
+
+```text
+rank, move, san, score_cp, mate_in, pv
+```
+
+Choose a bot move by combining Stockfish strength, style similarity, and a small
+random factor:
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/style-move `
+  -ContentType "application/json" `
+  -Body '{
+    "fen":"startpos",
+    "count":5,
+    "style_side":"auto",
+    "engine_weight":0.65,
+    "style_weight":0.30,
+    "random_weight":0.05,
+    "random_seed":42,
+    "style_profile":{
+      "games":1,
+      "positions":2,
+      "by_side":{
+        "white":{
+          "games":1,
+          "opening":{"first_moves":{"e4":1},"lines":{}},
+          "castling":{"kingside":0,"queenside":0,"uncastled":1,"average_castle_ply":0},
+          "tendencies":{"played_moves":1,"captures":0,"capture_opportunities":0,"captures_when_available":0,"queen_trades":0}
+        },
+        "black":{
+          "games":1,
+          "opening":{"first_moves":{"e5":1},"lines":{}},
+          "castling":{"kingside":0,"queenside":0,"uncastled":1,"average_castle_ply":0},
+          "tendencies":{"played_moves":1,"captures":0,"capture_opportunities":0,"captures_when_available":0,"queen_trades":0}
+        }
+      }
+    }
+  }'
+```
+
+The response includes the selected move plus per-candidate `engine_score`,
+`style_score`, `random_score`, and `final_score`.
+
+Use `style_side` to choose which side of the PGN profile to imitate:
+`auto` matches the side to move, `white` always imitates the PGN white profile,
+and `black` always imitates the PGN black profile.
+
+You can also paste PGN directly through the API:
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/style-move/from-pgn `
+  -Form @{
+    pgn_text = Get-Content "games\as_black.pgn" -Raw
+    fen = "startpos"
+    style_side = "auto"
+    count = "5"
+    time_limit = "0.2"
+    engine_weight = "0.65"
+    style_weight = "0.30"
+    random_weight = "0.05"
+  }
+```
+
+## PGN Import
+
+Import a PGN file and print basic stats:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli.import_pgn path\to\games.pgn
+```
+
+Generate a rule-based style profile:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli.import_pgn --style path\to\games.pgn
+```
+
+The importer records each position before the real played move:
+
+```text
+fen, turn, move_uci, move_san, result
+```
+
+The style profile summarizes both sides with:
+
+```text
+opening.first_moves, opening.lines, castling, capture tendencies, queen trade tendencies
+```

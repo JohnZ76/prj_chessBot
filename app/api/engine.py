@@ -1,0 +1,359 @@
+from io import StringIO
+from typing import Literal
+
+import chess
+from fastapi import APIRouter, Form, HTTPException
+from pydantic import BaseModel, Field
+
+from app.core.config import settings
+from app.services.pgn_importer import import_pgn_stream
+from app.services.stockfish_engine import StockfishEngine, StockfishUnavailableError
+from app.services.style_analyzer import (
+    CastlingProfile,
+    MoveTendencyProfile,
+    OpeningProfile,
+    SideStyleProfile,
+    StyleProfile,
+    analyze_style,
+)
+from app.services.style_selector import ScoredStyleMove, StyleSide, StyleWeights, score_style_moves
+
+router = APIRouter(prefix="/engine", tags=["engine"])
+
+
+class BestMoveRequest(BaseModel):
+    fen: str = Field(
+        default="startpos",
+        description='Use "startpos" or a valid FEN position.',
+    )
+    time_limit: float | None = Field(default=None, gt=0, le=10)
+    depth: int | None = Field(default=None, ge=1, le=30)
+
+
+class CandidateMovesRequest(BestMoveRequest):
+    count: int = Field(default=5, ge=5, le=10)
+
+
+class OpeningProfileRequest(BaseModel):
+    first_moves: dict[str, int] = Field(default_factory=dict)
+    lines: dict[str, int] = Field(default_factory=dict)
+
+
+class CastlingProfileRequest(BaseModel):
+    kingside: int = Field(default=0, ge=0)
+    queenside: int = Field(default=0, ge=0)
+    uncastled: int = Field(default=0, ge=0)
+    average_castle_ply: float = Field(default=0.0, ge=0)
+
+
+class MoveTendencyProfileRequest(BaseModel):
+    played_moves: int = Field(default=0, ge=0)
+    captures: int = Field(default=0, ge=0)
+    capture_opportunities: int = Field(default=0, ge=0)
+    captures_when_available: int = Field(default=0, ge=0)
+    queen_trades: int = Field(default=0, ge=0)
+
+
+class SideStyleProfileRequest(BaseModel):
+    games: int = Field(default=0, ge=0)
+    opening: OpeningProfileRequest = Field(default_factory=OpeningProfileRequest)
+    castling: CastlingProfileRequest = Field(default_factory=CastlingProfileRequest)
+    tendencies: MoveTendencyProfileRequest = Field(default_factory=MoveTendencyProfileRequest)
+
+
+class StyleProfileRequest(BaseModel):
+    games: int = Field(default=0, ge=0)
+    positions: int = Field(default=0, ge=0)
+    by_side: dict[str, SideStyleProfileRequest]
+
+
+class StyleMoveRequest(CandidateMovesRequest):
+    style_profile: StyleProfileRequest
+    style_side: Literal["auto", "white", "black"] = "auto"
+    engine_weight: float = Field(default=0.65, ge=0, le=1)
+    style_weight: float = Field(default=0.30, ge=0, le=1)
+    random_weight: float = Field(default=0.05, ge=0, le=1)
+    random_seed: int | None = None
+
+
+class BestMoveResponse(BaseModel):
+    fen: str
+    best_move: str
+    ponder: str | None = None
+
+
+class CandidateMoveResponse(BaseModel):
+    rank: int
+    move: str
+    san: str
+    score_cp: int | None = None
+    mate_in: int | None = None
+    pv: list[str]
+
+
+class CandidateMovesResponse(BaseModel):
+    fen: str
+    candidates: list[CandidateMoveResponse]
+
+
+class ScoredStyleMoveResponse(CandidateMoveResponse):
+    style_side: str
+    engine_score: float
+    style_score: float
+    random_score: float
+    final_score: float
+
+
+class StyleMoveResponse(BaseModel):
+    fen: str
+    style_side: str
+    selected_move: str
+    selected_san: str
+    selected_rank: int
+    candidates: list[ScoredStyleMoveResponse]
+
+
+class StyleMoveFromPgnResponse(StyleMoveResponse):
+    style_profile: dict[str, object]
+
+
+def _board_from_fen(fen: str) -> chess.Board:
+    if fen == "startpos":
+        return chess.Board()
+
+    try:
+        return chess.Board(fen)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid FEN: {exc}") from exc
+
+
+def _to_style_profile(profile: StyleProfileRequest) -> StyleProfile:
+    missing_sides = {"white", "black"} - set(profile.by_side)
+    if missing_sides:
+        missing = ", ".join(sorted(missing_sides))
+        raise HTTPException(status_code=422, detail=f"Missing style side profile: {missing}")
+
+    return StyleProfile(
+        games=profile.games,
+        positions=profile.positions,
+        by_side={
+            side: SideStyleProfile(
+                games=side_profile.games,
+                opening=OpeningProfile(
+                    first_moves=side_profile.opening.first_moves,
+                    lines=side_profile.opening.lines,
+                ),
+                castling=CastlingProfile(
+                    kingside=side_profile.castling.kingside,
+                    queenside=side_profile.castling.queenside,
+                    uncastled=side_profile.castling.uncastled,
+                    average_castle_ply=side_profile.castling.average_castle_ply,
+                ),
+                tendencies=MoveTendencyProfile(
+                    played_moves=side_profile.tendencies.played_moves,
+                    captures=side_profile.tendencies.captures,
+                    capture_opportunities=side_profile.tendencies.capture_opportunities,
+                    captures_when_available=side_profile.tendencies.captures_when_available,
+                    queen_trades=side_profile.tendencies.queen_trades,
+                ),
+            )
+            for side, side_profile in profile.by_side.items()
+        },
+    )
+
+
+def _score_style_move(
+    board: chess.Board,
+    profile: StyleProfile,
+    *,
+    count: int,
+    time_limit: float | None,
+    depth: int | None,
+    weights: StyleWeights,
+    style_side: StyleSide,
+    random_seed: int | None,
+) -> StyleMoveResponse:
+    engine = StockfishEngine(settings.stockfish_path)
+
+    try:
+        candidates = engine.candidate_moves(
+            board,
+            time_limit=time_limit or settings.stockfish_time_limit,
+            depth=depth or settings.stockfish_depth,
+            count=count,
+        )
+    except StockfishUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if not candidates:
+        raise HTTPException(status_code=409, detail="Stockfish did not return candidate moves.")
+
+    scored = score_style_moves(
+        board,
+        candidates,
+        profile,
+        weights=weights,
+        style_side=style_side,
+        random_seed=random_seed,
+    )
+    selected = scored[0]
+
+    return StyleMoveResponse(
+        fen=board.fen(),
+        style_side=selected.style_side,
+        selected_move=selected.candidate.move.uci(),
+        selected_san=selected.candidate.san,
+        selected_rank=selected.candidate.rank,
+        candidates=[
+            _to_scored_style_response(item)
+            for item in scored
+        ],
+    )
+
+
+@router.get("/status")
+def engine_status() -> dict[str, str | bool]:
+    engine = StockfishEngine(settings.stockfish_path)
+    return {
+        "configured": bool(settings.stockfish_path),
+        "available": engine.is_available(),
+        "path": str(settings.stockfish_path) if settings.stockfish_path else "",
+    }
+
+
+@router.post("/best-move", response_model=BestMoveResponse)
+def best_move(request: BestMoveRequest) -> BestMoveResponse:
+    board = _board_from_fen(request.fen)
+    engine = StockfishEngine(settings.stockfish_path)
+
+    try:
+        result = engine.best_move(
+            board,
+            time_limit=request.time_limit or settings.stockfish_time_limit,
+            depth=request.depth or settings.stockfish_depth,
+        )
+    except StockfishUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if result.move is None:
+        raise HTTPException(status_code=409, detail="Stockfish did not return a move.")
+
+    return BestMoveResponse(
+        fen=board.fen(),
+        best_move=result.move.uci(),
+        ponder=result.ponder.uci() if result.ponder else None,
+    )
+
+
+@router.post("/candidates", response_model=CandidateMovesResponse)
+def candidate_moves(request: CandidateMovesRequest) -> CandidateMovesResponse:
+    board = _board_from_fen(request.fen)
+    engine = StockfishEngine(settings.stockfish_path)
+
+    try:
+        candidates = engine.candidate_moves(
+            board,
+            time_limit=request.time_limit or settings.stockfish_time_limit,
+            depth=request.depth or settings.stockfish_depth,
+            count=request.count,
+        )
+    except StockfishUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if not candidates:
+        raise HTTPException(status_code=409, detail="Stockfish did not return candidate moves.")
+
+    return CandidateMovesResponse(
+        fen=board.fen(),
+        candidates=[
+            CandidateMoveResponse(
+                rank=candidate.rank,
+                move=candidate.move.uci(),
+                san=candidate.san,
+                score_cp=candidate.score_cp,
+                mate_in=candidate.mate_in,
+                pv=[move.uci() for move in candidate.pv],
+            )
+            for candidate in candidates
+        ],
+    )
+
+
+@router.post("/style-move", response_model=StyleMoveResponse)
+def style_move(request: StyleMoveRequest) -> StyleMoveResponse:
+    board = _board_from_fen(request.fen)
+    return _score_style_move(
+        board,
+        _to_style_profile(request.style_profile),
+        count=request.count,
+        time_limit=request.time_limit,
+        depth=request.depth,
+        weights=StyleWeights(
+            engine=request.engine_weight,
+            style=request.style_weight,
+            randomness=request.random_weight,
+        ),
+        style_side=request.style_side,
+        random_seed=request.random_seed,
+    )
+
+
+@router.post("/style-move/from-pgn", response_model=StyleMoveFromPgnResponse)
+def style_move_from_pgn(
+    pgn_text: str = Form(..., min_length=1),
+    fen: str = Form(default="startpos"),
+    count: int = Form(default=5, ge=5, le=10),
+    time_limit: float | None = Form(default=None, gt=0, le=10),
+    depth: int | None = Form(default=None, ge=1, le=30),
+    style_side: Literal["auto", "white", "black"] = Form(default="auto"),
+    engine_weight: float = Form(default=0.65, ge=0, le=1),
+    style_weight: float = Form(default=0.30, ge=0, le=1),
+    random_weight: float = Form(default=0.05, ge=0, le=1),
+    random_seed: int | None = Form(default=None),
+) -> StyleMoveFromPgnResponse:
+    import_result = import_pgn_stream(StringIO(pgn_text))
+    if import_result.stats.games == 0:
+        raise HTTPException(status_code=422, detail="PGN did not contain any games.")
+
+    profile = analyze_style(import_result)
+    response = _score_style_move(
+        _board_from_fen(fen),
+        profile,
+        count=count,
+        time_limit=time_limit,
+        depth=depth,
+        weights=StyleWeights(
+            engine=engine_weight,
+            style=style_weight,
+            randomness=random_weight,
+        ),
+        style_side=style_side,
+        random_seed=random_seed,
+    )
+
+    return StyleMoveFromPgnResponse(
+        fen=response.fen,
+        style_side=response.style_side,
+        selected_move=response.selected_move,
+        selected_san=response.selected_san,
+        selected_rank=response.selected_rank,
+        candidates=response.candidates,
+        style_profile=profile.to_dict(),
+    )
+
+
+def _to_scored_style_response(scored: ScoredStyleMove) -> ScoredStyleMoveResponse:
+    candidate = scored.candidate
+    return ScoredStyleMoveResponse(
+        rank=candidate.rank,
+        move=candidate.move.uci(),
+        san=candidate.san,
+        score_cp=candidate.score_cp,
+        mate_in=candidate.mate_in,
+        pv=[move.uci() for move in candidate.pv],
+        style_side=scored.style_side,
+        engine_score=scored.engine_score,
+        style_score=scored.style_score,
+        random_score=scored.random_score,
+        final_score=scored.final_score,
+    )

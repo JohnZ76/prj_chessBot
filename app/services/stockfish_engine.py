@@ -1,0 +1,93 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+import chess
+import chess.engine
+
+
+class StockfishUnavailableError(RuntimeError):
+    """Raised when Stockfish is not configured or cannot be started."""
+
+
+@dataclass(frozen=True)
+class CandidateMove:
+    move: chess.Move
+    san: str
+    score_cp: int | None
+    mate_in: int | None
+    pv: tuple[chess.Move, ...]
+    rank: int
+
+
+class StockfishEngine:
+    def __init__(self, executable_path: Path | None) -> None:
+        self.executable_path = executable_path
+
+    def is_available(self) -> bool:
+        return bool(self.executable_path and self.executable_path.exists())
+
+    def best_move(
+        self,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+    ) -> chess.engine.PlayResult:
+        if not self.is_available():
+            raise StockfishUnavailableError(
+                "Stockfish is not available. Set STOCKFISH_PATH to the engine executable."
+            )
+
+        limit = chess.engine.Limit(time=time_limit, depth=depth)
+
+        try:
+            with chess.engine.SimpleEngine.popen_uci(str(self.executable_path)) as engine:
+                return engine.play(board, limit)
+        except (FileNotFoundError, PermissionError, chess.engine.EngineError) as exc:
+            raise StockfishUnavailableError(f"Could not start Stockfish: {exc}") from exc
+
+    def candidate_moves(
+        self,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+        count: int,
+    ) -> tuple[CandidateMove, ...]:
+        if not self.is_available():
+            raise StockfishUnavailableError(
+                "Stockfish is not available. Set STOCKFISH_PATH to the engine executable."
+            )
+
+        limit = chess.engine.Limit(time=time_limit, depth=depth)
+
+        try:
+            with chess.engine.SimpleEngine.popen_uci(str(self.executable_path)) as engine:
+                infos = engine.analyse(board, limit, multipv=count)
+        except (FileNotFoundError, PermissionError, chess.engine.EngineError) as exc:
+            raise StockfishUnavailableError(f"Could not start Stockfish: {exc}") from exc
+
+        if isinstance(infos, dict):
+            infos = [infos]
+
+        candidates: list[CandidateMove] = []
+        for info in infos:
+            pv = tuple(info.get("pv", ()))
+            if not pv:
+                continue
+
+            move = pv[0]
+            score = info.get("score")
+            pov_score = score.pov(board.turn) if score is not None else None
+            candidates.append(
+                CandidateMove(
+                    move=move,
+                    san=board.san(move),
+                    score_cp=pov_score.score() if pov_score is not None else None,
+                    mate_in=pov_score.mate() if pov_score is not None else None,
+                    pv=pv,
+                    rank=info.get("multipv", len(candidates) + 1),
+                )
+            )
+
+        return tuple(sorted(candidates, key=lambda candidate: candidate.rank))
