@@ -76,6 +76,16 @@ class StyleMoveRequest(CandidateMovesRequest):
     random_seed: int | None = None
 
 
+class PlayTurnFromPgnRequest(CandidateMovesRequest):
+    player_move: str = Field(min_length=4, max_length=5, description="Player move in UCI notation.")
+    pgn_text: str = Field(min_length=1)
+    style_side: Literal["auto", "white", "black"] = "auto"
+    engine_weight: float = Field(default=0.65, ge=0, le=1)
+    style_weight: float = Field(default=0.30, ge=0, le=1)
+    random_weight: float = Field(default=0.05, ge=0, le=1)
+    random_seed: int | None = None
+
+
 class BestMoveResponse(BaseModel):
     fen: str
     best_move: str
@@ -117,6 +127,26 @@ class StyleMoveFromPgnResponse(StyleMoveResponse):
     style_profile: dict[str, object]
 
 
+class GameStateResponse(BaseModel):
+    fen: str
+    turn: Literal["white", "black"]
+    legal_moves: list[str]
+    is_check: bool
+    is_game_over: bool
+    outcome: str | None = None
+    winner: Literal["white", "black", "draw"] | None = None
+    status: str
+
+
+class PlayTurnFromPgnResponse(GameStateResponse):
+    player_move: str
+    player_san: str
+    bot_move: str | None = None
+    bot_san: str | None = None
+    bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
+    style_profile: dict[str, object]
+
+
 def _board_from_fen(fen: str) -> chess.Board:
     if fen == "startpos":
         return chess.Board()
@@ -125,6 +155,45 @@ def _board_from_fen(fen: str) -> chess.Board:
         return chess.Board(fen)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"Invalid FEN: {exc}") from exc
+
+
+def _move_from_uci(move_text: str) -> chess.Move:
+    try:
+        return chess.Move.from_uci(move_text.strip().lower())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid move: {move_text}") from exc
+
+
+def _game_state(board: chess.Board) -> GameStateResponse:
+    outcome = board.outcome(claim_draw=True)
+    winner: Literal["white", "black", "draw"] | None = None
+    if outcome is not None:
+        if outcome.winner is None:
+            winner = "draw"
+        else:
+            winner = "white" if outcome.winner == chess.WHITE else "black"
+
+    status = "White to move" if board.turn == chess.WHITE else "Black to move"
+    if outcome is not None:
+        status = outcome.termination.name.replace("_", " ").title()
+        if winner in {"white", "black"}:
+            status = f"{status}: {winner.title()} wins"
+        else:
+            status = f"{status}: Draw"
+    elif board.is_check():
+        checked = "White" if board.turn == chess.WHITE else "Black"
+        status = f"{checked} is in check"
+
+    return GameStateResponse(
+        fen=board.fen(),
+        turn="white" if board.turn == chess.WHITE else "black",
+        legal_moves=[move.uci() for move in board.legal_moves],
+        is_check=board.is_check(),
+        is_game_over=outcome is not None,
+        outcome=outcome.termination.name.lower() if outcome is not None else None,
+        winner=winner,
+        status=status,
+    )
 
 
 def _to_style_profile(profile: StyleProfileRequest) -> StyleProfile:
@@ -338,6 +407,68 @@ def style_move_from_pgn(
         selected_san=response.selected_san,
         selected_rank=response.selected_rank,
         candidates=response.candidates,
+        style_profile=profile.to_dict(),
+    )
+
+
+@router.post("/play-turn/from-pgn", response_model=PlayTurnFromPgnResponse)
+def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnResponse:
+    board = _board_from_fen(request.fen)
+    if board.is_game_over(claim_draw=True):
+        raise HTTPException(status_code=409, detail="Game is already over.")
+
+    player_move = _move_from_uci(request.player_move)
+    if player_move not in board.legal_moves:
+        raise HTTPException(status_code=422, detail=f"Illegal move: {request.player_move}")
+
+    player_san = board.san(player_move)
+    board.push(player_move)
+
+    import_result = import_pgn_stream(StringIO(request.pgn_text))
+    if import_result.stats.games == 0:
+        raise HTTPException(status_code=422, detail="PGN did not contain any games.")
+
+    profile = analyze_style(import_result)
+    bot_candidates: list[ScoredStyleMoveResponse] = []
+    bot_move_uci: str | None = None
+    bot_san: str | None = None
+
+    if not board.is_game_over(claim_draw=True):
+        bot_response = _score_style_move(
+            board,
+            profile,
+            count=request.count,
+            time_limit=request.time_limit,
+            depth=request.depth,
+            weights=StyleWeights(
+                engine=request.engine_weight,
+                style=request.style_weight,
+                randomness=request.random_weight,
+            ),
+            style_side=request.style_side,
+            random_seed=request.random_seed,
+        )
+        bot_move = chess.Move.from_uci(bot_response.selected_move)
+        bot_move_uci = bot_response.selected_move
+        bot_san = bot_response.selected_san
+        bot_candidates = bot_response.candidates
+        board.push(bot_move)
+
+    state = _game_state(board)
+    return PlayTurnFromPgnResponse(
+        fen=state.fen,
+        turn=state.turn,
+        legal_moves=state.legal_moves,
+        is_check=state.is_check,
+        is_game_over=state.is_game_over,
+        outcome=state.outcome,
+        winner=state.winner,
+        status=state.status,
+        player_move=player_move.uci(),
+        player_san=player_san,
+        bot_move=bot_move_uci,
+        bot_san=bot_san,
+        bot_candidates=bot_candidates,
         style_profile=profile.to_dict(),
     )
 

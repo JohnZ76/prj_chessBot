@@ -31,6 +31,7 @@ Open:
 - `POST /engine/candidates`
 - `POST /engine/style-move`
 - `POST /engine/style-move/from-pgn`
+- `POST /engine/play-turn/from-pgn`
 
 Open the built-in web page at:
 
@@ -38,8 +39,10 @@ Open the built-in web page at:
 http://127.0.0.1:8000/
 ```
 
-The page lets you paste PGN text, enter a FEN, tune the weights, and choose a
-style-aware bot move without manually pasting the style profile JSON.
+The page provides a clickable chess board. Select one of your pieces, choose a
+destination square, and the backend validates the move before the bot replies.
+The side panel still lets you paste PGN text and tune the style-aware bot
+weights without manually pasting the style profile JSON.
 
 Example:
 
@@ -119,6 +122,26 @@ Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/style-move/from-pgn 
     style_weight = "0.30"
     random_weight = "0.05"
   }
+```
+
+Play a full board turn by submitting the current FEN plus the player's UCI move.
+The response includes the validated player move, bot reply, new FEN, legal moves,
+and game status:
+
+```powershell
+Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/play-turn/from-pgn `
+  -ContentType "application/json" `
+  -Body '{
+    "fen":"startpos",
+    "player_move":"e2e4",
+    "pgn_text":"[Event \"Style\"]`n[Result \"*\"]`n`n1. e4 e5 *",
+    "style_side":"black",
+    "count":5,
+    "time_limit":0.2,
+    "engine_weight":0.65,
+    "style_weight":0.30,
+    "random_weight":0.05
+  }'
 ```
 
 ## PGN Import

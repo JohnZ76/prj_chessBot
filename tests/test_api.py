@@ -19,10 +19,15 @@ def test_home_page_has_pgn_text_form() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
+    assert 'id="board"' in response.text
     assert 'name="pgn_text"' in response.text
     assert 'name="style_side"' in response.text
     assert "<textarea" in response.text
-    assert "/engine/style-move/from-pgn" in response.text
+    assert "/engine/play-turn/from-pgn" in response.text
+    assert "PGN 风格来源 / PGN style source" in response.text
+    assert "思考时间 / Time limit (0.01 ~ 10 秒 / sec)" in response.text
+    assert "引擎权重 / Engine weight (0 ~ 1)" in response.text
+    assert "title=" in response.text
 
 
 def test_invalid_fen_returns_422() -> None:
@@ -236,6 +241,75 @@ def test_style_move_from_pgn_text_selects_move(monkeypatch) -> None:
     assert body["selected_move"] == "e2e4"
     assert body["style_profile"]["games"] == 1
     assert body["style_profile"]["by_side"]["white"]["opening"]["first_moves"] == {"e4": 1}
+
+
+def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypatch) -> None:
+    def fake_candidates(
+        self: StockfishEngine,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+        count: int,
+    ) -> tuple[CandidateMove, ...]:
+        assert board.peek() == chess.Move.from_uci("e2e4")
+        assert board.turn == chess.BLACK
+        return (
+            CandidateMove(
+                rank=1,
+                move=chess.Move.from_uci("e7e5"),
+                san="e5",
+                score_cp=12,
+                mate_in=None,
+                pv=(chess.Move.from_uci("e7e5"),),
+            ),
+        )
+
+    monkeypatch.setattr(StockfishEngine, "candidate_moves", fake_candidates)
+
+    response = client.post(
+        "/engine/play-turn/from-pgn",
+        json={
+            "fen": "startpos",
+            "player_move": "e2e4",
+            "pgn_text": '[Event "Style"]\n[Result "*"]\n\n1. e4 e5 *',
+            "count": 5,
+            "style_side": "black",
+            "engine_weight": 1,
+            "style_weight": 0,
+            "random_weight": 0,
+        },
+    )
+
+    board = chess.Board()
+    board.push(chess.Move.from_uci("e2e4"))
+    board.push(chess.Move.from_uci("e7e5"))
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["fen"] == board.fen()
+    assert body["turn"] == "white"
+    assert body["player_move"] == "e2e4"
+    assert body["player_san"] == "e4"
+    assert body["bot_move"] == "e7e5"
+    assert body["bot_san"] == "e5"
+    assert body["is_game_over"] is False
+    assert "g1f3" in body["legal_moves"]
+
+
+def test_play_turn_from_pgn_rejects_illegal_player_move() -> None:
+    response = client.post(
+        "/engine/play-turn/from-pgn",
+        json={
+            "fen": "startpos",
+            "player_move": "e2e5",
+            "pgn_text": '[Event "Style"]\n[Result "*"]\n\n1. e4 e5 *',
+            "count": 5,
+        },
+    )
+
+    assert response.status_code == 422
+    assert "Illegal move: e2e5" in response.json()["detail"]
 
 
 def _style_profile_payload() -> dict[str, object]:
