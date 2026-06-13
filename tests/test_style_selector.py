@@ -42,6 +42,8 @@ def test_score_style_moves_can_prefer_similar_opening_over_small_engine_edge() -
 
     assert scored[0].candidate.move == chess.Move.from_uci("e2e4")
     assert scored[0].style_score > scored[1].style_score
+    assert scored[0].style_report is not None
+    assert scored[0].style_report.feature_scores
 
 
 def test_score_style_moves_is_reproducible_with_seed() -> None:

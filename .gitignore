@@ -9,9 +9,11 @@ __pycache__/
 
 .env
 *.log
+~$*.docx
+*.updated.tmp.docx
 
 chessbot.egg-info/
-rendered_progress_doc/
+rendered_progress_doc*/
 
 uvicorn-*.out.log
 uvicorn-*.err.log

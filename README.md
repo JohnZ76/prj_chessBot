@@ -66,8 +66,8 @@ Each candidate includes:
 rank, move, san, score_cp, mate_in, pv
 ```
 
-Choose a bot move by combining Stockfish strength, style similarity, and a small
-random factor:
+Choose a bot move by combining Stockfish strength, Version 1.1 feature-based
+style similarity, and a small random factor:
 
 ```powershell
 Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/style-move `
@@ -102,7 +102,13 @@ Invoke-RestMethod -Method Post http://127.0.0.1:8000/engine/style-move `
 ```
 
 The response includes the selected move plus per-candidate `engine_score`,
-`style_score`, `random_score`, and `final_score`.
+`style_score`, `random_score`, `final_score`, and `style_features`. Each
+`style_features` entry explains one feature match with:
+
+```text
+name, profile_value, candidate_value, weight, profile_confidence,
+candidate_confidence, effective_weight, match_score, contribution, reason
+```
 
 Use `style_side` to choose which side of the PGN profile to imitate:
 `auto` matches the side to move, `white` always imitates the PGN white profile,
@@ -164,8 +170,18 @@ The importer records each position before the real played move:
 fen, turn, move_uci, move_san, result
 ```
 
-The style profile summarizes both sides with:
+The style profile summarizes both sides with the original Version 1.0 fields:
 
 ```text
 opening.first_moves, opening.lines, castling, capture tendencies, queen trade tendencies
+```
+
+It also includes Version 1.1 feature fields under `features` using schema version
+`1.1`. These features are used by the selector to compare the PGN-side profile
+against each Stockfish candidate:
+
+```text
+opening_first_move, capture_when_available, queen_trade, castling,
+simplification, complexity, king_attack, piece_activity, material_risk,
+center_control, checking_move, threat_creation
 ```

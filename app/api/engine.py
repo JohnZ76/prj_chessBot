@@ -16,6 +16,7 @@ from app.services.style_analyzer import (
     StyleProfile,
     analyze_style,
 )
+from app.services.style_features import StyleFeatureProfile
 from app.services.style_selector import ScoredStyleMove, StyleSide, StyleWeights, score_style_moves
 
 router = APIRouter(prefix="/engine", tags=["engine"])
@@ -54,11 +55,19 @@ class MoveTendencyProfileRequest(BaseModel):
     queen_trades: int = Field(default=0, ge=0)
 
 
+class StyleFeatureProfileRequest(BaseModel):
+    profile_value: float = Field(ge=0, le=1)
+    weight: float = Field(ge=0)
+    confidence: float = Field(ge=0, le=1)
+    samples: int = Field(default=0, ge=0)
+
+
 class SideStyleProfileRequest(BaseModel):
     games: int = Field(default=0, ge=0)
     opening: OpeningProfileRequest = Field(default_factory=OpeningProfileRequest)
     castling: CastlingProfileRequest = Field(default_factory=CastlingProfileRequest)
     tendencies: MoveTendencyProfileRequest = Field(default_factory=MoveTendencyProfileRequest)
+    features: dict[str, StyleFeatureProfileRequest] = Field(default_factory=dict)
 
 
 class StyleProfileRequest(BaseModel):
@@ -106,12 +115,26 @@ class CandidateMovesResponse(BaseModel):
     candidates: list[CandidateMoveResponse]
 
 
+class FeatureScoreResponse(BaseModel):
+    name: str
+    profile_value: float
+    candidate_value: float
+    weight: float
+    profile_confidence: float
+    candidate_confidence: float
+    effective_weight: float
+    match_score: float
+    contribution: float
+    reason: str = ""
+
+
 class ScoredStyleMoveResponse(CandidateMoveResponse):
     style_side: str
     engine_score: float
     style_score: float
     random_score: float
     final_score: float
+    style_features: list[FeatureScoreResponse] = Field(default_factory=list)
 
 
 class StyleMoveResponse(BaseModel):
@@ -225,6 +248,15 @@ def _to_style_profile(profile: StyleProfileRequest) -> StyleProfile:
                     captures_when_available=side_profile.tendencies.captures_when_available,
                     queen_trades=side_profile.tendencies.queen_trades,
                 ),
+                features={
+                    name: StyleFeatureProfile(
+                        profile_value=feature.profile_value,
+                        weight=feature.weight,
+                        confidence=feature.confidence,
+                        samples=feature.samples,
+                    )
+                    for name, feature in side_profile.features.items()
+                },
             )
             for side, side_profile in profile.by_side.items()
         },
@@ -475,6 +507,13 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
 
 def _to_scored_style_response(scored: ScoredStyleMove) -> ScoredStyleMoveResponse:
     candidate = scored.candidate
+    style_features = []
+    if scored.style_report is not None:
+        style_features = [
+            FeatureScoreResponse(**feature.to_dict())
+            for feature in scored.style_report.feature_scores
+        ]
+
     return ScoredStyleMoveResponse(
         rank=candidate.rank,
         move=candidate.move.uci(),
@@ -487,4 +526,5 @@ def _to_scored_style_response(scored: ScoredStyleMove) -> ScoredStyleMoveRespons
         style_score=scored.style_score,
         random_score=scored.random_score,
         final_score=scored.final_score,
+        style_features=style_features,
     )

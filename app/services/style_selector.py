@@ -6,6 +6,9 @@ import chess
 
 from app.services.stockfish_engine import CandidateMove
 from app.services.style_analyzer import SideStyleProfile, StyleProfile
+from app.services.candidate_feature_analyzer import CandidateFeatureAnalyzer
+from app.services.style_features import StyleFeatureProfile
+from app.services.style_scorer import StyleScoreReport, StyleScorer
 
 StyleSide = Literal["auto", "white", "black"]
 
@@ -35,6 +38,7 @@ class ScoredStyleMove:
     style_score: float
     random_score: float
     final_score: float
+    style_report: StyleScoreReport | None = None
 
 
 def choose_style_move(
@@ -75,11 +79,15 @@ def score_style_moves(
     rng = Random(random_seed)
     engine_scores = _engine_scores(candidates)
     side = _resolve_style_side(board, style_side)
-    side_profile = profile.by_side[side]
+    side_profile = _with_feature_profile(profile.by_side[side])
+    feature_analyzer = CandidateFeatureAnalyzer()
+    style_scorer = StyleScorer()
 
     scored: list[ScoredStyleMove] = []
     for index, candidate in enumerate(candidates):
-        style_score = _style_score(board, candidate, side_profile)
+        feature_report = feature_analyzer.analyze(board, candidate)
+        style_report = style_scorer.score(side_profile, feature_report)
+        style_score = style_report.style_score
         random_score = rng.random()
         scored.append(
             ScoredStyleMove(
@@ -93,6 +101,7 @@ def score_style_moves(
                     + normalized_weights.style * style_score
                     + normalized_weights.randomness * random_score
                 ),
+                style_report=style_report,
             )
         )
 
@@ -143,6 +152,61 @@ def _style_score(
         _castling_score(board, candidate, profile),
     ]
     return sum(scores) / len(scores)
+
+
+def _with_feature_profile(profile: SideStyleProfile) -> SideStyleProfile:
+    if profile.features:
+        return profile
+
+    return SideStyleProfile(
+        games=profile.games,
+        opening=profile.opening,
+        castling=profile.castling,
+        tendencies=profile.tendencies,
+        features=_legacy_feature_profile(profile),
+    )
+
+
+def _legacy_feature_profile(
+    profile: SideStyleProfile,
+) -> dict[str, StyleFeatureProfile]:
+    played = profile.tendencies.played_moves
+    games = profile.games
+    castle_total = profile.castling.kingside + profile.castling.queenside
+    opening_samples = sum(profile.opening.first_moves.values())
+
+    return {
+        "opening_first_move": StyleFeatureProfile(
+            profile_value=1.0 if opening_samples else 0.0,
+            weight=0.35,
+            confidence=_sample_confidence(opening_samples, games),
+            samples=opening_samples,
+        ),
+        "capture_when_available": StyleFeatureProfile(
+            profile_value=profile.tendencies.capture_when_available_rate,
+            weight=0.8,
+            confidence=_sample_confidence(profile.tendencies.capture_opportunities, played),
+            samples=profile.tendencies.capture_opportunities,
+        ),
+        "queen_trade": StyleFeatureProfile(
+            profile_value=profile.tendencies.queen_trade_rate,
+            weight=0.7,
+            confidence=_sample_confidence(profile.tendencies.queen_trades, played),
+            samples=profile.tendencies.queen_trades,
+        ),
+        "castling": StyleFeatureProfile(
+            profile_value=castle_total / games if games else 0.0,
+            weight=0.45,
+            confidence=_sample_confidence(games, games),
+            samples=games,
+        ),
+    }
+
+
+def _sample_confidence(samples: int, total: int) -> float:
+    if total == 0:
+        return 0.0
+    return max(0.0, min(1.0, samples / min(total, 20)))
 
 
 def _opening_score(

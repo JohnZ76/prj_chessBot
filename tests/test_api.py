@@ -28,6 +28,12 @@ def test_home_page_has_pgn_text_form() -> None:
     assert "思考时间 / Time limit (0.01 ~ 10 秒 / sec)" in response.text
     assert "引擎权重 / Engine weight (0 ~ 1)" in response.text
     assert "title=" in response.text
+    assert 'id="bot-feature-log"' in response.text
+    assert "readonly" in response.text
+    assert "Current bot move feature fields" in response.text
+    assert "Bot feature fields" in response.text
+    assert "Opening first move" in response.text
+    assert "Candidate value" in response.text
 
 
 def test_invalid_fen_returns_422() -> None:
@@ -153,6 +159,14 @@ def test_style_move_returns_selected_move_and_scored_candidates(monkeypatch) -> 
     assert body["selected_san"] == "e4"
     assert body["candidates"][0]["move"] == "e2e4"
     assert body["candidates"][0]["style_score"] > body["candidates"][1]["style_score"]
+    assert body["candidates"][0]["style_features"]
+    assert {
+        "name",
+        "profile_value",
+        "candidate_value",
+        "match_score",
+        "effective_weight",
+    } <= set(body["candidates"][0]["style_features"][0])
 
 
 def test_style_move_requires_both_side_profiles(monkeypatch) -> None:
@@ -240,6 +254,8 @@ def test_style_move_from_pgn_text_selects_move(monkeypatch) -> None:
     assert body["style_side"] == "white"
     assert body["selected_move"] == "e2e4"
     assert body["style_profile"]["games"] == 1
+    assert body["style_profile"]["feature_schema_version"] == "1.1"
+    assert body["candidates"][0]["style_features"]
     assert body["style_profile"]["by_side"]["white"]["opening"]["first_moves"] == {"e4": 1}
 
 

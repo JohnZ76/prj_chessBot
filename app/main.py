@@ -208,6 +208,14 @@ def home() -> str:
       font-family: Consolas, "Courier New", monospace;
       line-height: 1.35;
     }
+    textarea[readonly] {
+      background: #f6f8f8;
+      color: #263238;
+    }
+    .feature-output {
+      min-height: 230px;
+      white-space: pre;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -362,6 +370,10 @@ def home() -> str:
           </label>
         </div>
         <div id="log" class="log">Select a white piece, then choose a destination square.</div>
+        <label title="只读区域。每次机器人走棋后，这里只显示当前这一步的全部 Version 1.1 风格特征字段和值。Read-only. After each bot move, this shows only the current move's Version 1.1 style feature fields and values.">
+          Bot 特征字段 / Bot feature fields
+          <textarea id="bot-feature-log" class="feature-output" readonly aria-readonly="true" placeholder="显示 Bot 当前步特征字段 / Current bot move feature fields appear here."></textarea>
+        </label>
       </aside>
     </div>
   </main>
@@ -386,6 +398,7 @@ def home() -> str:
     const botMoveEl = document.querySelector("#bot-move");
     const fenEl = document.querySelector("#fen");
     const logEl = document.querySelector("#log");
+    const botFeatureLogEl = document.querySelector("#bot-feature-log");
     const promotionEl = document.querySelector("#promotion");
 
     let game = {
@@ -398,6 +411,34 @@ def home() -> str:
     let pendingPromotion = null;
     let isBusy = false;
     let isFlipped = false;
+    let botFeatureMoveCount = 0;
+
+    const FEATURE_LABELS = {
+      opening_first_move: "开局首着 / Opening first move",
+      capture_when_available: "有吃子机会时吃子 / Capture when available",
+      queen_trade: "换后 / Queen trade",
+      castling: "易位 / Castling",
+      simplification: "简化兑子 / Simplification",
+      complexity: "复杂度 / Complexity",
+      king_attack: "王翼攻击 / King attack",
+      piece_activity: "子力活跃度 / Piece activity",
+      material_risk: "物质风险 / Material risk",
+      center_control: "中心控制 / Center control",
+      checking_move: "将军步 / Checking move",
+      threat_creation: "制造威胁 / Threat creation"
+    };
+
+    const FEATURE_FIELD_LABELS = {
+      profile_value: "画像值 / Profile value",
+      candidate_value: "候选步值 / Candidate value",
+      weight: "权重 / Weight",
+      profile_confidence: "画像置信度 / Profile confidence",
+      candidate_confidence: "候选步置信度 / Candidate confidence",
+      effective_weight: "有效权重 / Effective weight",
+      match_score: "匹配分 / Match score",
+      contribution: "贡献值 / Contribution",
+      reason: "原因 / Reason"
+    };
 
     document.querySelector("#new-game").addEventListener("click", resetGame);
     document.querySelector("#flip-board").addEventListener("click", () => {
@@ -429,6 +470,8 @@ def home() -> str:
       pendingPromotion = null;
       playerMoveEl.textContent = "-";
       botMoveEl.textContent = "-";
+      botFeatureMoveCount = 0;
+      botFeatureLogEl.value = "";
       logEl.textContent = "Select a white piece, then choose a destination square.";
       statusEl.textContent = "White to move.";
       promotionEl.classList.remove("open");
@@ -558,6 +601,7 @@ def home() -> str:
         botMoveEl.textContent = body.bot_san || "-";
         statusEl.textContent = body.status;
         logEl.innerHTML = renderLog(body);
+        appendBotFeatureLog(body);
       } catch (error) {
         statusEl.textContent = "Move was rejected.";
         logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
@@ -579,6 +623,54 @@ def home() -> str:
         ${botLine}
         ${outcome}
       `;
+    }
+
+    function appendBotFeatureLog(body) {
+      if (!body.bot_san || !body.bot_candidates || body.bot_candidates.length === 0) {
+        return;
+      }
+
+      const selectedCandidate = body.bot_candidates.find((candidate) => candidate.move === body.bot_move)
+        || body.bot_candidates[0];
+      const features = selectedCandidate.style_features || [];
+      botFeatureMoveCount += 1;
+
+      const lines = [
+        `Bot 第 ${botFeatureMoveCount} 步 / Bot move ${botFeatureMoveCount}: ${body.bot_san} (${body.bot_move})`,
+        `最终分 / Final score: ${formatFeatureValue(selectedCandidate.final_score)}`,
+        `风格分 / Style score: ${formatFeatureValue(selectedCandidate.style_score)}`,
+        `引擎分 / Engine score: ${formatFeatureValue(selectedCandidate.engine_score)}`,
+        ""
+      ];
+
+      if (features.length === 0) {
+        lines.push("没有返回特征字段 / No feature fields returned.");
+      } else {
+        for (const feature of features) {
+          lines.push(`${featureLabel(feature.name)} [${feature.name}]`);
+          for (const field of Object.keys(FEATURE_FIELD_LABELS)) {
+            lines.push(`  ${FEATURE_FIELD_LABELS[field]}: ${formatFeatureValue(feature[field])}`);
+          }
+          lines.push("");
+        }
+      }
+
+      botFeatureLogEl.value = lines.join("\\n").trimEnd();
+      botFeatureLogEl.scrollTop = 0;
+    }
+
+    function featureLabel(name) {
+      return FEATURE_LABELS[name] || `${name} / ${name}`;
+    }
+
+    function formatFeatureValue(value) {
+      if (typeof value === "number") {
+        return Number.isInteger(value) ? String(value) : value.toFixed(4);
+      }
+      if (value === null || value === undefined || value === "") {
+        return "-";
+      }
+      return String(value);
     }
 
     function parseFen(fen) {

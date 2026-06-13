@@ -83,3 +83,25 @@ def test_style_profile_to_dict_includes_rates() -> None:
     assert white_tendencies["capture_rate"] == 0.5
     assert white_tendencies["capture_when_available_rate"] == 1.0
     assert white_tendencies["queen_trade_rate"] == 0.0
+
+
+def test_style_profile_to_dict_includes_version_1_1_features() -> None:
+    import_result = import_pgn_stream(
+        StringIO(
+            """
+[Event "Checks And Captures"]
+[Result "*"]
+
+1. e4 e5 2. Qh5 Nc6 3. Qxf7+ *
+""".strip()
+        )
+    )
+
+    output = analyze_style(import_result).to_dict()
+
+    assert output["feature_schema_version"] == "1.1"
+    white_features = output["by_side"]["white"]["features"]
+    assert "capture_when_available" in white_features
+    assert "checking_move" in white_features
+    assert white_features["checking_move"]["profile_value"] > 0
+    assert white_features["piece_activity"]["confidence"] > 0
