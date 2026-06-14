@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
 from app.api.engine import router as engine_router
+from app.api.style_profile import router as style_profile_router
 
 app = FastAPI(title="ChessBot API", version="0.1.0")
 
@@ -216,6 +217,10 @@ def home() -> str:
       min-height: 230px;
       white-space: pre;
     }
+    .move-list-output {
+      min-height: 130px;
+      white-space: pre;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -317,6 +322,10 @@ def home() -> str:
           <div class="metric"><span>Bot</span><strong id="bot-move">-</strong></div>
         </div>
         <div id="fen" class="position"></div>
+        <label title="只读区域。这里按照 PGN 格式记录当前棋局，每一行显示一个完整回合：白方一步和黑方一步。Read-only. This records the current game in PGN format, with one full move per line: White move and Black move.">
+          棋局步骤 / PGN move list
+          <textarea id="pgn-move-list" class="move-list-output" readonly aria-readonly="true" placeholder="棋局步骤会显示在这里。PGN moves appear here."></textarea>
+        </label>
       </section>
 
       <aside class="controls">
@@ -338,6 +347,13 @@ def home() -> str:
             <option value="white">模仿白方 / White style from PGN</option>
             <option value="black" selected>模仿黑方 / Black style from PGN</option>
           </select>
+        </label>
+        <div class="actions">
+          <button id="analyze-style" type="button" class="command" title="分析上方 PGN 并生成风格特征画像。Analyze the PGN above and generate a style feature profile.">风格分析 / Analyze style</button>
+        </div>
+        <label title="只读区域。点击风格分析后，这里显示中英文风格特征分析结果，并且后续下棋会使用该结果。Read-only. After Analyze style, this shows bilingual style feature analysis results and later bot moves use this profile.">
+          风格特征分析结果 / Style feature analysis result
+          <textarea id="style-analysis-result" class="feature-output" readonly aria-readonly="true" placeholder="风格分析结果会显示在这里。Style analysis results appear here."></textarea>
         </label>
         <div class="grid">
           <label title="范围：5 到 10。候选步数越多，机器人会比较更多可能走法，但耗时略高。Range: 5 to 10. More candidates means the bot compares more possible moves, with slightly more cost.">
@@ -375,6 +391,7 @@ def home() -> str:
           <textarea id="bot-feature-log" class="feature-output" readonly aria-readonly="true" placeholder="显示 Bot 当前步特征字段 / Current bot move feature fields appear here."></textarea>
         </label>
       </aside>
+
     </div>
   </main>
 
@@ -399,6 +416,8 @@ def home() -> str:
     const fenEl = document.querySelector("#fen");
     const logEl = document.querySelector("#log");
     const botFeatureLogEl = document.querySelector("#bot-feature-log");
+    const styleAnalysisResultEl = document.querySelector("#style-analysis-result");
+    const pgnMoveListEl = document.querySelector("#pgn-move-list");
     const promotionEl = document.querySelector("#promotion");
 
     let game = {
@@ -412,6 +431,8 @@ def home() -> str:
     let isBusy = false;
     let isFlipped = false;
     let botFeatureMoveCount = 0;
+    let activeStyleProfile = null;
+    let moveHistory = [];
 
     const FEATURE_LABELS = {
       opening_first_move: "开局首着 / Opening first move",
@@ -441,6 +462,7 @@ def home() -> str:
     };
 
     document.querySelector("#new-game").addEventListener("click", resetGame);
+    document.querySelector("#analyze-style").addEventListener("click", analyzeStyleProfile);
     document.querySelector("#flip-board").addEventListener("click", () => {
       isFlipped = !isFlipped;
       selected = null;
@@ -472,6 +494,8 @@ def home() -> str:
       botMoveEl.textContent = "-";
       botFeatureMoveCount = 0;
       botFeatureLogEl.value = "";
+      moveHistory = [];
+      pgnMoveListEl.value = "";
       logEl.textContent = "Select a white piece, then choose a destination square.";
       statusEl.textContent = "White to move.";
       promotionEl.classList.remove("open");
@@ -557,7 +581,133 @@ def home() -> str:
       playMove(move);
     }
 
+    async function analyzeStyleProfile() {
+      const analyzeButton = document.querySelector("#analyze-style");
+      const pgnText = document.querySelector("#pgn-text").value;
+      const selectedSide = document.querySelector("#style-side").value;
+      const analysisSide = selectedSide === "auto" ? "both" : selectedSide;
+
+      analyzeButton.disabled = true;
+      styleAnalysisResultEl.value = "正在分析 PGN 风格特征...\\nAnalyzing PGN style features...";
+      statusEl.textContent = "Analyzing style profile...";
+
+      try {
+        const response = await fetch("/style-profile/from-pgn/ai", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            pgn_text: pgnText,
+            style_side: analysisSide,
+            provider: "mock"
+          })
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.detail || "Style analysis failed");
+        }
+
+        activeStyleProfile = body.combined_profile;
+        styleAnalysisResultEl.value = formatStyleAnalysisResult(body);
+        statusEl.textContent = "Style profile ready.";
+        logEl.innerHTML = "风格分析已完成，之后 Bot 会参考该风格特征画像。<br>Style analysis is complete. Later bot moves will use this profile.";
+      } catch (error) {
+        activeStyleProfile = null;
+        styleAnalysisResultEl.value = `风格分析失败 / Style analysis failed\n${error.message}`;
+        statusEl.textContent = "Style analysis failed.";
+        logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
+      } finally {
+        analyzeButton.disabled = false;
+      }
+    }
+
+    function formatStyleAnalysisResult(body) {
+      const aiProfile = body.ai_profile || {};
+      const bySide = aiProfile.by_side || {};
+      const lines = [
+        "风格特征分析结果 / Style Feature Analysis Result",
+        `Provider / 分析提供方: ${body.provider || "-"}`,
+        `Fallback / 回退模式: ${body.fallback_used ? "是 / Yes" : "否 / No"}`,
+        `Saved file / 本地保存文件: ${body.saved_profile_path || "-"}`,
+        `Schema / 结构版本: ${aiProfile.schema_version || "-"}; Feature schema / 特征版本: ${aiProfile.feature_schema_version || "-"}`,
+        ""
+      ];
+
+      const warnings = body.warnings || [];
+      if (warnings.length > 0) {
+        lines.push("Warnings / 警告:");
+        warnings.forEach((warning) => lines.push(`- ${warning}`));
+        lines.push("");
+      }
+
+      for (const [side, profile] of Object.entries(bySide)) {
+        lines.push(`${sideLabel(side)} / ${side.toUpperCase()}`);
+        lines.push(`Summary / 风格摘要: ${profile.style_summary || "-"}`);
+
+        const plans = profile.preferred_plans || [];
+        lines.push("Preferred plans / 偏好的典型计划:");
+        if (plans.length === 0) {
+          lines.push("- 无 / None");
+        } else {
+          plans.forEach((plan) => lines.push(`- ${plan}`));
+        }
+
+        const avoidances = profile.avoidances || [];
+        lines.push("Avoidances / 避免倾向:");
+        if (avoidances.length === 0) {
+          lines.push("- 无 / None");
+        } else {
+          avoidances.forEach((avoidance) => lines.push(`- ${avoidance}`));
+        }
+
+        lines.push("Feature values / 风格特征数值:");
+        const preferences = profile.feature_preferences || {};
+        const weights = profile.feature_weights || {};
+        for (const name of Object.keys(preferences)) {
+          lines.push(
+            `- ${analysisFeatureLabel(name)} [${name}]: ` +
+            `Preference / 偏好值 ${formatFeatureValue(preferences[name])}; ` +
+            `Weight / 权重 ${formatFeatureValue(weights[name])}`
+          );
+        }
+        lines.push("");
+      }
+
+      lines.push("Usage / 使用方式:");
+      lines.push("后续下棋请求会携带 combined_profile，Bot 会参考以上风格特征。");
+      lines.push("Later move requests send combined_profile, so the bot uses the style features above.");
+
+      return lines.join("\\n");
+    }
+
+    function sideLabel(side) {
+      if (side === "white") {
+        return "白方风格";
+      }
+      if (side === "black") {
+        return "黑方风格";
+      }
+      return "风格方";
+    }
+
+    function analysisFeatureLabel(name) {
+      return ({
+        opening_first_move: "开局首着",
+        capture_when_available: "有吃子机会时吃子",
+        queen_trade: "换后",
+        castling: "易位",
+        simplification: "简化兑子",
+        complexity: "复杂度",
+        king_attack: "攻击敌王",
+        piece_activity: "子力活跃",
+        material_risk: "物质风险",
+        center_control: "中心控制",
+        checking_move: "将军步",
+        threat_creation: "制造威胁"
+      })[name] || `${name} / ${name}`;
+    }
+
     async function playMove(move) {
+      const playerSideBeforeMove = game.turn;
       isBusy = true;
       promotionEl.classList.remove("open");
       statusEl.textContent = "Validating move and waiting for the bot...";
@@ -578,6 +728,9 @@ def home() -> str:
       const randomSeed = document.querySelector("#random-seed").value;
       if (randomSeed) {
         payload.random_seed = Number(randomSeed);
+      }
+      if (activeStyleProfile) {
+        payload.style_profile = activeStyleProfile;
       }
 
       try {
@@ -601,6 +754,7 @@ def home() -> str:
         botMoveEl.textContent = body.bot_san || "-";
         statusEl.textContent = body.status;
         logEl.innerHTML = renderLog(body);
+        appendPgnMove(body, playerSideBeforeMove);
         appendBotFeatureLog(body);
       } catch (error) {
         statusEl.textContent = "Move was rejected.";
@@ -609,6 +763,33 @@ def home() -> str:
         isBusy = false;
         render();
       }
+    }
+
+    function appendPgnMove(body, playerSide) {
+      const botSide = body.bot_san
+        ? (playerSide === "white" ? "black" : "white")
+        : null;
+
+      if (playerSide === "white") {
+        moveHistory.push({
+          white: body.player_san,
+          black: botSide === "black" ? body.bot_san : ""
+        });
+      } else {
+        if (moveHistory.length === 0 || moveHistory[moveHistory.length - 1].black) {
+          moveHistory.push({white: "...", black: body.player_san});
+        } else {
+          moveHistory[moveHistory.length - 1].black = body.player_san;
+        }
+        if (botSide === "white") {
+          moveHistory.push({white: body.bot_san, black: ""});
+        }
+      }
+
+      pgnMoveListEl.value = moveHistory
+        .map((pair, index) => `${index + 1}. ${pair.white || "..."} ${pair.black || ""}`.trim())
+        .join("\\n");
+      pgnMoveListEl.scrollTop = pgnMoveListEl.scrollHeight;
     }
 
     function renderLog(body) {
@@ -722,3 +903,4 @@ def home() -> str:
 
 
 app.include_router(engine_router)
+app.include_router(style_profile_router)

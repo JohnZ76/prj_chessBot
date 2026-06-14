@@ -14,6 +14,7 @@ __pycache__/
 
 chessbot.egg-info/
 rendered_progress_doc*/
+games/style_profiles/
 
 uvicorn-*.out.log
 uvicorn-*.err.log

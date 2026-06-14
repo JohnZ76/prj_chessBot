@@ -88,6 +88,7 @@ class StyleMoveRequest(CandidateMovesRequest):
 class PlayTurnFromPgnRequest(CandidateMovesRequest):
     player_move: str = Field(min_length=4, max_length=5, description="Player move in UCI notation.")
     pgn_text: str = Field(min_length=1)
+    style_profile: StyleProfileRequest | None = None
     style_side: Literal["auto", "white", "black"] = "auto"
     engine_weight: float = Field(default=0.65, ge=0, le=1)
     style_weight: float = Field(default=0.30, ge=0, le=1)
@@ -456,11 +457,13 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
     player_san = board.san(player_move)
     board.push(player_move)
 
-    import_result = import_pgn_stream(StringIO(request.pgn_text))
-    if import_result.stats.games == 0:
-        raise HTTPException(status_code=422, detail="PGN did not contain any games.")
-
-    profile = analyze_style(import_result)
+    if request.style_profile is not None:
+        profile = _to_style_profile(request.style_profile)
+    else:
+        import_result = import_pgn_stream(StringIO(request.pgn_text))
+        if import_result.stats.games == 0:
+            raise HTTPException(status_code=422, detail="PGN did not contain any games.")
+        profile = analyze_style(import_result)
     bot_candidates: list[ScoredStyleMoveResponse] = []
     bot_move_uci: str | None = None
     bot_san: str | None = None

@@ -29,6 +29,14 @@ def test_home_page_has_pgn_text_form() -> None:
     assert "引擎权重 / Engine weight (0 ~ 1)" in response.text
     assert "title=" in response.text
     assert 'id="bot-feature-log"' in response.text
+    assert 'id="analyze-style"' in response.text
+    assert 'id="style-analysis-result"' in response.text
+    assert 'id="pgn-move-list"' in response.text
+    assert "风格分析 / Analyze style" in response.text
+    assert "风格特征分析结果 / Style feature analysis result" in response.text
+    assert "棋局步骤 / PGN move list" in response.text
+    assert "正在分析 PGN 风格特征...\\nAnalyzing PGN style features..." in response.text
+    assert '"正在分析 PGN 风格特征...\nAnalyzing PGN style features..."' not in response.text
     assert "readonly" in response.text
     assert "Current bot move feature fields" in response.text
     assert "Bot feature fields" in response.text
@@ -259,6 +267,42 @@ def test_style_move_from_pgn_text_selects_move(monkeypatch) -> None:
     assert body["style_profile"]["by_side"]["white"]["opening"]["first_moves"] == {"e4": 1}
 
 
+def test_ai_style_profile_from_pgn_returns_v2_wrapper(monkeypatch, tmp_path) -> None:
+    from app.api import style_profile as style_profile_api
+
+    storage_dir = tmp_path / "style_profiles"
+    monkeypatch.setattr(style_profile_api, "PROFILE_STORAGE_DIR", storage_dir)
+    monkeypatch.setattr(
+        style_profile_api,
+        "LATEST_PROFILE_PATH",
+        storage_dir / "latest_style_profile_v2.json",
+    )
+
+    response = client.post(
+        "/style-profile/from-pgn/ai",
+        json={
+            "pgn_text": '[Event "Style"]\n[Result "*"]\n\n1. e4 e5 *',
+            "style_side": "white",
+        },
+    )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["provider"] == "mock"
+    assert body["fallback_used"] is True
+    assert body["rule_based_profile"]["feature_schema_version"] == "1.1"
+    assert body["ai_profile"]["schema_version"] == "1.2"
+    assert body["ai_profile"]["feature_schema_version"] == "1.1"
+    assert body["saved_profile_path"].endswith("latest_style_profile_v2.json")
+    assert list(body["ai_profile"]["by_side"]) == ["white"]
+    assert (storage_dir / "latest_style_profile_v2.json").exists()
+    white = body["ai_profile"]["by_side"]["white"]
+    assert set(white["feature_preferences"]) == set(white["feature_weights"])
+    assert set(white["feature_preferences"]) == set(
+        body["combined_profile"]["by_side"]["white"]["features"]
+    )
+
+
 def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypatch) -> None:
     def fake_candidates(
         self: StockfishEngine,
@@ -311,6 +355,47 @@ def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypa
     assert body["bot_san"] == "e5"
     assert body["is_game_over"] is False
     assert "g1f3" in body["legal_moves"]
+
+
+def test_play_turn_from_pgn_can_use_precomputed_style_profile(monkeypatch) -> None:
+    def fake_candidates(
+        self: StockfishEngine,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+        count: int,
+    ) -> tuple[CandidateMove, ...]:
+        return (
+            CandidateMove(
+                rank=1,
+                move=chess.Move.from_uci("e7e5"),
+                san="e5",
+                score_cp=12,
+                mate_in=None,
+                pv=(chess.Move.from_uci("e7e5"),),
+            ),
+        )
+
+    monkeypatch.setattr(StockfishEngine, "candidate_moves", fake_candidates)
+
+    response = client.post(
+        "/engine/play-turn/from-pgn",
+        json={
+            "fen": "startpos",
+            "player_move": "e2e4",
+            "pgn_text": "not a valid game",
+            "count": 5,
+            "style_side": "black",
+            "engine_weight": 1,
+            "style_weight": 0,
+            "random_weight": 0,
+            "style_profile": _style_profile_payload(),
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["bot_move"] == "e7e5"
 
 
 def test_play_turn_from_pgn_rejects_illegal_player_move() -> None:

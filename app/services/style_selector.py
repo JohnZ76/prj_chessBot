@@ -8,6 +8,7 @@ from app.services.stockfish_engine import CandidateMove
 from app.services.style_analyzer import SideStyleProfile, StyleProfile
 from app.services.candidate_feature_analyzer import CandidateFeatureAnalyzer
 from app.services.style_features import StyleFeatureProfile
+from app.services.style_profile_v2 import StyleProfileV2
 from app.services.style_scorer import StyleScoreReport, StyleScorer
 
 StyleSide = Literal["auto", "white", "black"]
@@ -44,7 +45,7 @@ class ScoredStyleMove:
 def choose_style_move(
     board: chess.Board,
     candidates: tuple[CandidateMove, ...],
-    profile: StyleProfile,
+    profile: StyleProfile | StyleProfileV2,
     *,
     weights: StyleWeights = StyleWeights(),
     style_side: StyleSide = "auto",
@@ -66,7 +67,7 @@ def choose_style_move(
 def score_style_moves(
     board: chess.Board,
     candidates: tuple[CandidateMove, ...],
-    profile: StyleProfile,
+    profile: StyleProfile | StyleProfileV2,
     *,
     weights: StyleWeights = StyleWeights(),
     style_side: StyleSide = "auto",
@@ -75,11 +76,12 @@ def score_style_moves(
     if not candidates:
         return ()
 
+    style_profile = _as_style_profile(profile)
     normalized_weights = weights.normalized()
     rng = Random(random_seed)
     engine_scores = _engine_scores(candidates)
     side = _resolve_style_side(board, style_side)
-    side_profile = _with_feature_profile(profile.by_side[side])
+    side_profile = _with_feature_profile(style_profile.by_side[side])
     feature_analyzer = CandidateFeatureAnalyzer()
     style_scorer = StyleScorer()
 
@@ -122,6 +124,12 @@ def _resolve_style_side(board: chess.Board, style_side: StyleSide) -> str:
     if style_side == "auto":
         return "white" if board.turn == chess.WHITE else "black"
     return style_side
+
+
+def _as_style_profile(profile: StyleProfile | StyleProfileV2) -> StyleProfile:
+    if isinstance(profile, StyleProfileV2):
+        return profile.combined_profile
+    return profile
 
 
 def _engine_scores(candidates: tuple[CandidateMove, ...]) -> tuple[float, ...]:
