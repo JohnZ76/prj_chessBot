@@ -294,7 +294,10 @@ def home() -> str:
   <main>
     <header>
       <h1>ChessBot Board</h1>
-      <div id="status" class="status">White to move.</div>
+      <div>
+        <div id="status" class="status">White to move.</div>
+        <div class="status"><a href="/target-player-styles">设定目标棋手风格 / Configure target player style</a></div>
+      </div>
     </header>
 
     <div class="layout">
@@ -340,7 +343,18 @@ def home() -> str:
             <option value="black">黑方 / Black</option>
           </select>
         </label>
-        <label title="范围：至少 1 个字符。粘贴用于分析和模仿风格的 PGN 棋局文本。Range: at least 1 character. Paste PGN games used to analyze and imitate playing style.">
+        <label title="选择要模仿的目标棋手。Choose the target player style profile.">
+          风格棋手 / Style player
+          <select id="target-player" title="选择要模仿的目标棋手。Choose the target player style profile.">
+            <option value="">Loading target players...</option>
+          </select>
+        </label>
+        <div id="target-player-note" class="log">Loading target player styles.</div>
+        <div class="log">
+          <strong>设定目标棋手风格 / Target player style setup</strong><br>
+          当前主流程使用 target_player_styles 目录中的棋手 JSON。PGN/AI 分析入口暂时保留为后续 profile 编辑工具。
+        </div>
+        <label style="display: none;" title="范围：至少 1 个字符。粘贴用于分析和模仿风格的 PGN 棋局文本。Range: at least 1 character. Paste PGN games used to analyze and imitate playing style.">
           PGN 风格来源 / PGN style source (至少 1 个字符 / min 1 char)
           <textarea id="pgn-text" name="pgn_text" required placeholder="粘贴 PGN 棋局文本 / Paste PGN game text" title="粘贴用于分析和模仿风格的 PGN 棋局文本。Paste PGN games used to analyze and imitate playing style.">[Event "Example"]
 [TargetSide "b"]
@@ -348,7 +362,7 @@ def home() -> str:
 
 1. e4 e5 2. Nf3 Nc6 *</textarea>
         </label>
-        <label title="选择风格分析工具。Choose the style analysis tool.">
+        <label style="display: none;" title="选择风格分析工具。Choose the style analysis tool.">
           风格分析工具 / Style analysis tool
           <select id="style-tool" title="选择风格分析工具。Choose the style analysis tool.">
             <option value="mock">无AI / No AI</option>
@@ -362,7 +376,7 @@ def home() -> str:
           <textarea id="manual-style-json" class="feature-output" placeholder="在这里粘贴 combined_profile JSON，或完整分析结果 JSON。Paste combined_profile JSON, or the full analysis result JSON here."></textarea>
           <button id="confirm-manual-style" type="button" class="command secondary" title="确认手动 JSON 并关闭输入框。Confirm manual JSON and close this input.">确认手动内容 / Confirm manual content</button>
         </label>
-        <div class="actions">
+        <div class="actions" style="display: none;">
           <button id="analyze-style" type="button" class="command" title="分析上方 PGN 并生成风格特征画像。Analyze the PGN above and generate a style feature profile.">风格分析 / Analyze style</button>
         </div>
         <label title="只读区域。点击风格分析后，这里显示中英文风格特征分析结果。Read-only. After Analyze style, this shows bilingual style feature analysis results.">
@@ -438,6 +452,8 @@ def home() -> str:
     const manualStylePanelEl = document.querySelector("#manual-style-panel");
     const manualStyleJsonEl = document.querySelector("#manual-style-json");
     const playerSideEl = document.querySelector("#player-side");
+    const targetPlayerEl = document.querySelector("#target-player");
+    const targetPlayerNoteEl = document.querySelector("#target-player-note");
     const promotionEl = document.querySelector("#promotion");
 
     let game = {
@@ -452,6 +468,7 @@ def home() -> str:
     let isFlipped = false;
     let botFeatureMoveCount = 0;
     let moveHistory = [];
+    let activeTargetPlayerProfile = null;
 
     const FEATURE_LABELS = {
       opening_first_move: "开局首着 / Opening first move",
@@ -486,6 +503,12 @@ def home() -> str:
     styleToolEl.addEventListener("change", () => {
       manualStylePanelEl.style.display = styleToolEl.value === "manual" ? "grid" : "none";
     });
+    targetPlayerEl.addEventListener("change", () => {
+      activateSelectedTargetPlayer();
+    });
+    playerSideEl.addEventListener("change", () => {
+      updateTargetPlayerNote();
+    });
     document.querySelector("#flip-board").addEventListener("click", () => {
       isFlipped = !isFlipped;
       selected = null;
@@ -503,6 +526,86 @@ def home() -> str:
     });
 
     render();
+    loadTargetPlayers();
+
+    async function loadTargetPlayers() {
+      try {
+        const response = await fetch("/style-profile/target-players");
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.detail || "Loading target players failed");
+        }
+
+        const players = body.players || [];
+        targetPlayerEl.innerHTML = "";
+        if (players.length === 0) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "No target players found";
+          targetPlayerEl.appendChild(option);
+          targetPlayerEl.disabled = true;
+          targetPlayerNoteEl.textContent = "No target player profiles were found under target_player_styles.";
+          styleAnalysisResultEl.value = "No target player profiles found.";
+          return;
+        }
+
+        for (const player of players) {
+          const option = document.createElement("option");
+          option.value = player.name;
+          option.textContent = player.name;
+          targetPlayerEl.appendChild(option);
+        }
+        targetPlayerEl.disabled = false;
+        await activateSelectedTargetPlayer();
+      } catch (error) {
+        targetPlayerNoteEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
+        styleAnalysisResultEl.value = `Target player loading failed\n${error.message}`;
+      }
+    }
+
+    async function activateSelectedTargetPlayer() {
+      const playerName = targetPlayerEl.value;
+      if (!playerName) {
+        activeTargetPlayerProfile = null;
+        updateTargetPlayerNote();
+        return;
+      }
+
+      targetPlayerNoteEl.textContent = `Loading ${playerName}...`;
+      try {
+        const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}/active`, {
+          method: "POST"
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.detail || "Activating target player failed");
+        }
+
+        activeTargetPlayerProfile = body;
+        styleAnalysisResultEl.value = formatTargetPlayerProfileResult(body);
+        updateTargetPlayerNote();
+        statusEl.textContent = "Target player style ready.";
+      } catch (error) {
+        activeTargetPlayerProfile = null;
+        targetPlayerNoteEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
+        styleAnalysisResultEl.value = `Target player activation failed\n${error.message}`;
+      }
+    }
+
+    function updateTargetPlayerNote() {
+      if (!activeTargetPlayerProfile) {
+        targetPlayerNoteEl.textContent = "No active target player style.";
+        return;
+      }
+      const botSide = playerSideEl.value === "white" ? "black" : "white";
+      const sideAvailable = botSide === "white"
+        ? activeTargetPlayerProfile.has_white
+        : activeTargetPlayerProfile.has_black;
+      const availability = sideAvailable ? "available" : "missing or low confidence";
+      targetPlayerNoteEl.textContent =
+        `Bot will imitate ${activeTargetPlayerProfile.name}'s ${botSide} style (${availability}).`;
+      styleAnalysisResultEl.value = formatTargetPlayerProfileResult(activeTargetPlayerProfile);
+    }
 
     async function resetGame() {
       game = {
@@ -741,6 +844,41 @@ def home() -> str:
       lines.push("后续下棋请求会携带 combined_profile，Bot 会参考以上风格特征。");
       lines.push("Later move requests send combined_profile, so the bot uses the style features above.");
 
+      return lines.join("\\n");
+    }
+
+    function formatTargetPlayerProfileResult(body) {
+      const profile = body.combined_profile || {};
+      const lines = [
+        "风格棋手 / Target Player Style",
+        `Player / 棋手: ${body.name || "-"}`,
+        `Saved active file / 当前启用文件: ${body.saved_profile_path || "-"}`,
+        `Profile file / 棋手风格文件: ${body.profile_path || "-"}`,
+        `White profile / 白方资料: ${body.has_white ? "available" : "missing or low confidence"}`,
+        `Black profile / 黑方资料: ${body.has_black ? "available" : "missing or low confidence"}`,
+        ""
+      ];
+
+      const botSide = playerSideEl.value === "white" ? "black" : "white";
+      lines.push(`Current use / 当前使用: Bot imitates ${body.name || "-"} as ${botSide}.`);
+      lines.push("");
+
+      const bySide = profile.by_side || {};
+      for (const [side, sideProfile] of Object.entries(bySide)) {
+        lines.push(`${sideLabel(side)} / ${side.toUpperCase()}`);
+        lines.push(`Games / 棋局数: ${sideProfile.games || 0}`);
+        lines.push("Feature values / 风格特征数值:");
+        const features = sideProfile.features || {};
+        for (const [name, feature] of Object.entries(features)) {
+          lines.push(
+            `- ${analysisFeatureLabel(name)} [${name}]: ` +
+            `Preference / 偏好值 ${formatFeatureValue(feature.profile_value)}; ` +
+            `Weight / 权重 ${formatFeatureValue(feature.weight)}; ` +
+            `Confidence / 置信度 ${formatFeatureValue(feature.confidence)}`
+          );
+        }
+        lines.push("");
+      }
       return lines.join("\\n");
     }
 
@@ -1046,6 +1184,409 @@ def home() -> str:
         '"': "&quot;",
         "'": "&#039;"
       }[char]));
+    }
+  </script>
+</body>
+</html>
+    """
+
+
+@app.get("/target-player-styles", response_class=HTMLResponse)
+def target_player_styles_page() -> str:
+    return """
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Target Player Styles</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #eef2f3;
+      --panel: #ffffff;
+      --ink: #172126;
+      --muted: #647176;
+      --line: #ced8dc;
+      --accent: #0f7a70;
+      --accent-dark: #0b5952;
+      --danger: #a13d28;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+    main {
+      width: min(1180px, calc(100vw - 28px));
+      margin: 0 auto;
+      padding: 24px 0 38px;
+    }
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 28px; }
+    a { color: var(--accent-dark); font-weight: 700; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      min-width: 0;
+    }
+    label {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 13px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+    input, select { min-height: 38px; }
+    textarea {
+      min-height: 280px;
+      resize: vertical;
+      font-family: Consolas, "Courier New", monospace;
+      line-height: 1.35;
+    }
+    .short-textarea { min-height: 150px; }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 8px 0 14px;
+    }
+    button {
+      min-height: 40px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    button.secondary { background: #425b63; }
+    button:disabled { opacity: 0.58; cursor: wait; }
+    .log {
+      min-height: 60px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #f9fbfb;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .error { color: var(--danger); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tabs button {
+      min-height: 34px;
+      background: #d8e2e4;
+      color: var(--ink);
+    }
+    .tabs button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .mode { display: none; }
+    .mode.active { display: block; }
+    @media (max-width: 860px) {
+      header, .layout { display: block; }
+      .panel { margin-bottom: 16px; }
+      .actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>设定目标棋手风格</h1>
+        <div>Configure target player style</div>
+      </div>
+      <a href="/">返回主界面 / Back to board</a>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <label>
+          现有目标棋手 / Existing target player
+          <select id="existing-player"></select>
+        </label>
+        <div class="actions">
+          <button id="load-player" type="button">读取 / Load</button>
+          <button id="activate-player" type="button" class="secondary">设为当前 / Activate</button>
+        </div>
+        <label>
+          新增或保存为棋手名 / New or save-as player name
+          <input id="new-player-name" type="text" placeholder="AidanBatyrbekov" pattern="[A-Za-z]+" title="English letters only.">
+        </label>
+        <div class="log">
+          棋手名只能包含英文字母，不能有空格、数字或特殊字符。PGN AI 分析要求每局都有 [TargetSide "w"] 或 [TargetSide "b"]。
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="tabs">
+          <button id="tab-json" type="button" class="active">JSON 编辑 / JSON edit</button>
+          <button id="tab-manual" type="button">手动粘贴 / Manual paste</button>
+          <button id="tab-ai" type="button">AI 分析 PGN / AI PGN analysis</button>
+        </div>
+
+        <div id="mode-json" class="mode active">
+          <label>
+            完整棋手风格 JSON / Full target player style JSON
+            <textarea id="json-editor" placeholder="读取现有棋手，或粘贴 combined_profile/by_side JSON 后保存。"></textarea>
+          </label>
+          <div class="actions">
+            <button id="overwrite-json" type="button">覆盖当前棋手 / Overwrite current</button>
+            <button id="save-json-new" type="button">另存为新棋手 / Save as new</button>
+            <button id="format-json" type="button" class="secondary">格式化 / Format</button>
+          </div>
+        </div>
+
+        <div id="mode-manual" class="mode">
+          <label>
+            手动粘贴文本 / Manual profile text
+            <textarea id="manual-text" class="short-textarea" placeholder="可粘贴 combined_profile JSON、by_side JSON，或当前格式化风格分析文本。"></textarea>
+          </label>
+          <div class="actions">
+            <button id="overwrite-manual" type="button">覆盖当前棋手 / Overwrite current</button>
+            <button id="save-manual-new" type="button">另存为新棋手 / Save as new</button>
+          </div>
+        </div>
+
+        <div id="mode-ai" class="mode">
+          <label>
+            AI provider
+            <select id="ai-provider">
+              <option value="openai">OpenAI</option>
+              <option value="gemini">Gemini</option>
+            </select>
+          </label>
+          <label>
+            PGN 文本 / PGN text
+            <textarea id="ai-pgn" placeholder='[Event "Example"]&#10;[TargetSide "b"]&#10;[Result "*"]&#10;&#10;1. e4 e5 *'></textarea>
+          </label>
+          <div class="actions">
+            <button id="analyze-ai-current" type="button">AI 分析并覆盖当前 / Analyze overwrite</button>
+            <button id="analyze-ai-new" type="button">AI 分析为新棋手 / Analyze as new</button>
+          </div>
+        </div>
+
+        <div id="result" class="log">Ready.</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const existingPlayerEl = document.querySelector("#existing-player");
+    const newPlayerNameEl = document.querySelector("#new-player-name");
+    const jsonEditorEl = document.querySelector("#json-editor");
+    const manualTextEl = document.querySelector("#manual-text");
+    const aiProviderEl = document.querySelector("#ai-provider");
+    const aiPgnEl = document.querySelector("#ai-pgn");
+    const resultEl = document.querySelector("#result");
+    const tabs = {
+      json: [document.querySelector("#tab-json"), document.querySelector("#mode-json")],
+      manual: [document.querySelector("#tab-manual"), document.querySelector("#mode-manual")],
+      ai: [document.querySelector("#tab-ai"), document.querySelector("#mode-ai")]
+    };
+
+    document.querySelector("#load-player").addEventListener("click", loadSelectedPlayer);
+    document.querySelector("#activate-player").addEventListener("click", activateSelectedPlayer);
+    document.querySelector("#overwrite-json").addEventListener("click", () => saveProfileText(currentPlayerName(), jsonEditorEl.value));
+    document.querySelector("#save-json-new").addEventListener("click", () => saveProfileText(newPlayerName(), jsonEditorEl.value));
+    document.querySelector("#overwrite-manual").addEventListener("click", () => saveProfileText(currentPlayerName(), manualTextEl.value));
+    document.querySelector("#save-manual-new").addEventListener("click", () => saveProfileText(newPlayerName(), manualTextEl.value));
+    document.querySelector("#format-json").addEventListener("click", formatJson);
+    document.querySelector("#analyze-ai-current").addEventListener("click", () => analyzeAiPgn(currentPlayerName()));
+    document.querySelector("#analyze-ai-new").addEventListener("click", () => analyzeAiPgn(newPlayerName()));
+    for (const [name, pair] of Object.entries(tabs)) {
+      pair[0].addEventListener("click", () => setMode(name));
+    }
+
+    loadPlayers();
+
+    function setMode(name) {
+      for (const [candidate, pair] of Object.entries(tabs)) {
+        pair[0].classList.toggle("active", candidate === name);
+        pair[1].classList.toggle("active", candidate === name);
+      }
+    }
+
+    async function loadPlayers() {
+      try {
+        const response = await fetch("/style-profile/target-players");
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.detail || "Loading target players failed");
+        }
+        existingPlayerEl.innerHTML = "";
+        for (const player of body.players || []) {
+          const option = document.createElement("option");
+          option.value = player.name;
+          option.textContent = `${player.name} (W: ${player.has_white ? "yes" : "no"}, B: ${player.has_black ? "yes" : "no"})`;
+          existingPlayerEl.appendChild(option);
+        }
+        if (existingPlayerEl.options.length === 0) {
+          const option = document.createElement("option");
+          option.value = "";
+          option.textContent = "No target players found";
+          existingPlayerEl.appendChild(option);
+        } else {
+          await loadSelectedPlayer();
+        }
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    async function loadSelectedPlayer() {
+      const playerName = existingPlayerEl.value;
+      if (!playerName) {
+        return;
+      }
+      const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}`);
+      const body = await response.json();
+      if (!response.ok) {
+        showError(body.detail || "Loading player failed");
+        return;
+      }
+      jsonEditorEl.value = JSON.stringify({
+        player_name: body.name,
+        combined_profile: body.combined_profile
+      }, null, 2);
+      showResult(`Loaded ${body.name}. Overwrite buttons save back to the selected existing player; save-as buttons use the new player name field.`);
+    }
+
+    async function activateSelectedPlayer() {
+      const playerName = currentPlayerName();
+      if (!validatePlayerName(playerName)) {
+        return;
+      }
+      const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}/active`, {
+        method: "POST"
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        showError(body.detail || "Activation failed");
+        return;
+      }
+      showResult(`Activated ${body.name}. Saved active profile: ${body.saved_profile_path}`);
+    }
+
+    async function saveProfileText(playerName, profileText) {
+      if (!validatePlayerName(playerName)) {
+        return;
+      }
+      const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({profile_text: profileText})
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        showError(body.detail || "Saving failed");
+        return;
+      }
+      jsonEditorEl.value = JSON.stringify({
+        player_name: body.name,
+        combined_profile: body.combined_profile
+      }, null, 2);
+      showResult(`Saved ${body.name}.`);
+      await loadPlayers();
+      existingPlayerEl.value = body.name;
+    }
+
+    async function analyzeAiPgn(playerName) {
+      if (!validatePlayerName(playerName)) {
+        return;
+      }
+      showResult("Analyzing PGN...");
+      const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}/from-pgn/ai`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          provider: aiProviderEl.value,
+          pgn_text: aiPgnEl.value
+        })
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        showError(body.detail || "AI analysis failed");
+        return;
+      }
+      jsonEditorEl.value = JSON.stringify({
+        player_name: body.name,
+        combined_profile: body.combined_profile
+      }, null, 2);
+      showResult(`AI profile saved for ${body.name}. Provider: ${body.provider}. Fallback: ${body.fallback_used ? "yes" : "no"}.`);
+      await loadPlayers();
+      existingPlayerEl.value = body.name;
+    }
+
+    function currentPlayerName() {
+      return existingPlayerEl.value;
+    }
+
+    function newPlayerName() {
+      return newPlayerNameEl.value.trim();
+    }
+
+    function formatJson() {
+      try {
+        jsonEditorEl.value = JSON.stringify(JSON.parse(jsonEditorEl.value), null, 2);
+        showResult("JSON formatted.");
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function validatePlayerName(playerName) {
+      if (!/^[A-Za-z]+$/.test(playerName)) {
+        showError("Player name must contain English letters only.");
+        return false;
+      }
+      return true;
+    }
+
+    function showResult(message) {
+      resultEl.classList.remove("error");
+      resultEl.textContent = message;
+    }
+
+    function showError(message) {
+      resultEl.classList.add("error");
+      resultEl.textContent = message;
     }
   </script>
 </body>

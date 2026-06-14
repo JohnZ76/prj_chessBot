@@ -30,11 +30,27 @@ def save_active_style_profile_from_text(profile_text: str) -> tuple[str, dict[st
     return saved_path, profile
 
 
-def load_active_style_profile() -> tuple[dict[str, object], str] | None:
+def save_active_target_player_profile(
+    *,
+    player_name: str,
+    profile: dict[str, object],
+) -> str:
+    document = {
+        "combined_profile": profile,
+        "target_player": player_name,
+        "auto_select_side": True,
+        "source": "target_player",
+    }
+    return save_style_profile_document(document, ACTIVE_PROFILE_PATH)
+
+
+def load_active_style_profile() -> tuple[dict[str, object], str | None] | None:
     if not ACTIVE_PROFILE_PATH.exists():
         return None
     payload = json.loads(ACTIVE_PROFILE_PATH.read_text(encoding="utf-8"))
     if isinstance(payload, dict) and isinstance(payload.get("combined_profile"), dict):
+        if payload.get("auto_select_side") is True:
+            return payload["combined_profile"], None
         target_side = payload.get("target_side")
         return payload["combined_profile"], target_side if target_side in {"white", "black"} else "black"
     if isinstance(payload, dict) and isinstance(payload.get("by_side"), dict):

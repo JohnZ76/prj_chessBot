@@ -156,6 +156,25 @@ def analyze_style(import_result: PgnImportResult) -> StyleProfile:
     )
 
 
+def analyze_target_player_style(import_result: PgnImportResult) -> StyleProfile:
+    accumulators = {side: _SideAccumulator() for side in SIDES}
+    positions = 0
+
+    for game in import_result.games:
+        if game.target_side not in SIDES:
+            continue
+        positions += _analyze_game_target_side(game, accumulators)
+
+    return StyleProfile(
+        games=sum(accumulator.games for accumulator in accumulators.values()),
+        positions=positions,
+        by_side={
+            side: _build_side_profile(accumulators[side])
+            for side in SIDES
+        },
+    )
+
+
 def _analyze_game(
     game: GameRecord,
     accumulators: dict[str, _SideAccumulator],
@@ -190,6 +209,44 @@ def _analyze_game(
         _record_expanded_features(board, move, accumulator)
 
 
+def _analyze_game_target_side(
+    game: GameRecord,
+    accumulators: dict[str, _SideAccumulator],
+) -> int:
+    target_side = game.target_side
+    accumulator = accumulators[target_side]
+    accumulator.games += 1
+    _record_target_opening(game, accumulator, target_side)
+
+    positions = 0
+    for record in game.moves:
+        if record.turn != target_side:
+            continue
+        board = chess.Board(record.fen)
+        move = chess.Move.from_uci(record.move_uci)
+
+        legal_moves = tuple(board.legal_moves)
+        has_capture = any(board.is_capture(candidate) for candidate in legal_moves)
+        is_capture = board.is_capture(move)
+
+        accumulator.played_moves += 1
+        positions += 1
+        if has_capture:
+            accumulator.capture_opportunities += 1
+        if is_capture:
+            accumulator.captures += 1
+            if has_capture:
+                accumulator.captures_when_available += 1
+        if _is_queen_trade(board, move):
+            accumulator.queen_trades += 1
+        if board.is_castling(move):
+            _record_castle(accumulator, move, record.ply)
+
+        _record_expanded_features(board, move, accumulator)
+
+    return positions
+
+
 def _record_openings(
     game: GameRecord,
     accumulators: dict[str, _SideAccumulator],
@@ -206,6 +263,21 @@ def _record_openings(
         line = " ".join(first_four)
         accumulators["white"].lines[line] += 1
         accumulators["black"].lines[line] += 1
+
+
+def _record_target_opening(
+    game: GameRecord,
+    accumulator: _SideAccumulator,
+    target_side: str,
+) -> None:
+    first_ply = 1 if target_side == "white" else 2
+    first_move = _move_san_at_ply(game, first_ply)
+    if first_move:
+        accumulator.first_moves[first_move] += 1
+
+    first_four = [move.move_san for move in game.moves[:4]]
+    if first_four:
+        accumulator.lines[" ".join(first_four)] += 1
 
 
 def _move_san_at_ply(game: GameRecord, ply: int) -> str:

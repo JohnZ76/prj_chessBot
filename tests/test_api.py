@@ -1,3 +1,5 @@
+import json
+
 import chess
 from fastapi.testclient import TestClient
 
@@ -34,6 +36,8 @@ def test_home_page_has_pgn_text_form() -> None:
     assert 'id="bot-feature-log"' in response.text
     assert 'id="analyze-style"' in response.text
     assert 'id="style-tool"' in response.text
+    assert 'id="target-player"' in response.text
+    assert 'id="target-player-note"' in response.text
     assert 'id="player-side"' in response.text
     assert 'id="manual-style-panel"' in response.text
     assert 'id="confirm-manual-style"' in response.text
@@ -55,6 +59,27 @@ def test_home_page_has_pgn_text_form() -> None:
     assert "Bot feature fields" in response.text
     assert "Opening first move" in response.text
     assert "Candidate value" in response.text
+    assert "/style-profile/target-players" in response.text
+    assert "设定目标棋手风格 / Target player style setup" in response.text
+
+
+def test_target_player_styles_page_has_editor_and_ai_controls() -> None:
+    response = client.get("/target-player-styles")
+
+    assert response.status_code == 200
+    assert 'id="json-editor"' in response.text
+    assert 'id="manual-text"' in response.text
+    assert 'id="ai-pgn"' in response.text
+    assert 'id="ai-provider"' in response.text
+    assert 'id="new-player-name"' in response.text
+    assert 'id="overwrite-json"' in response.text
+    assert 'id="save-json-new"' in response.text
+    assert 'id="overwrite-manual"' in response.text
+    assert 'id="save-manual-new"' in response.text
+    assert 'id="analyze-ai-current"' in response.text
+    assert 'id="analyze-ai-new"' in response.text
+    assert "/style-profile/target-players" in response.text
+    assert "设定目标棋手风格" in response.text
 
 
 def test_invalid_fen_returns_422() -> None:
@@ -400,6 +425,126 @@ def test_save_active_style_profile_from_text(monkeypatch, tmp_path) -> None:
     assert body["combined_profile"]["by_side"]["black"]["features"]["king_attack"]["profile_value"] == 0.9
 
 
+def test_target_player_style_apis_can_list_read_and_activate(monkeypatch, tmp_path) -> None:
+    from app.services import style_profile_storage, target_player_styles
+
+    target_root = tmp_path / "target_player_styles"
+    player_dir = target_root / "AidanBatyrbekov"
+    player_dir.mkdir(parents=True)
+    profile = _style_profile_payload_with_features()
+    (player_dir / "AidanBatyrbekov.json").write_text(
+        json.dumps({"combined_profile": profile}),
+        encoding="utf-8",
+    )
+    active_path = tmp_path / "active_style_profile_v2.json"
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", target_root)
+    monkeypatch.setattr(style_profile_storage, "PROFILE_STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(style_profile_storage, "ACTIVE_PROFILE_PATH", active_path)
+
+    list_response = client.get("/style-profile/target-players")
+    assert list_response.status_code == 200
+    assert list_response.json()["players"] == [
+        {
+            "name": "AidanBatyrbekov",
+            "profile_path": str(player_dir / "AidanBatyrbekov.json"),
+            "has_white": True,
+            "has_black": True,
+        }
+    ]
+
+    read_response = client.get("/style-profile/target-players/AidanBatyrbekov")
+    assert read_response.status_code == 200
+    assert read_response.json()["combined_profile"]["games"] == 10
+
+    active_response = client.post("/style-profile/target-players/AidanBatyrbekov/active")
+    body = active_response.json()
+    assert active_response.status_code == 200
+    assert body["saved_profile_path"].endswith("active_style_profile_v2.json")
+    active_payload = json.loads(active_path.read_text(encoding="utf-8"))
+    assert active_payload["target_player"] == "AidanBatyrbekov"
+    assert active_payload["auto_select_side"] is True
+
+
+def test_save_target_player_style_rejects_non_letter_name(monkeypatch, tmp_path) -> None:
+    from app.services import target_player_styles
+
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", tmp_path)
+
+    response = client.put(
+        "/style-profile/target-players/Aidan_1",
+        json={"profile_text": json.dumps({"combined_profile": _style_profile_payload()})},
+    )
+
+    assert response.status_code == 422
+    assert "English letters only" in response.json()["detail"]
+
+
+def test_save_target_player_style_from_manual_text(monkeypatch, tmp_path) -> None:
+    from app.services import target_player_styles
+
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", tmp_path)
+
+    response = client.put(
+        "/style-profile/target-players/Aidan",
+        json={"profile_text": json.dumps({"combined_profile": _style_profile_payload_with_features()})},
+    )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["name"] == "Aidan"
+    assert (tmp_path / "Aidan" / "Aidan.json").exists()
+
+
+def test_save_target_player_style_from_pgn_ai_groups_by_target_side(monkeypatch, tmp_path) -> None:
+    from app.services import target_player_styles
+
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", tmp_path)
+
+    response = client.post(
+        "/style-profile/target-players/Aidan/from-pgn/ai",
+        json={
+            "provider": "openai",
+            "pgn_text": (
+                '[Event "White Target"]\n'
+                '[TargetSide "w"]\n'
+                '[Result "*"]\n\n'
+                "1. d4 d5 2. c4 e6 *\n\n"
+                '[Event "Black Target"]\n'
+                '[TargetSide "b"]\n'
+                '[Result "*"]\n\n'
+                "1. e4 c5 2. Nf3 d6 *"
+            ),
+        },
+    )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["name"] == "Aidan"
+    assert body["fallback_used"] is True
+    assert body["combined_profile"]["by_side"]["white"]["games"] == 1
+    assert body["combined_profile"]["by_side"]["black"]["games"] == 1
+    assert body["combined_profile"]["by_side"]["white"]["opening"]["first_moves"] == {"d4": 1}
+    assert body["combined_profile"]["by_side"]["black"]["opening"]["first_moves"] == {"c5": 1}
+    assert set(body["ai_profile"]["by_side"]) == {"white", "black"}
+
+
+def test_save_target_player_style_from_pgn_ai_requires_target_side(monkeypatch, tmp_path) -> None:
+    from app.services import target_player_styles
+
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", tmp_path)
+
+    response = client.post(
+        "/style-profile/target-players/Aidan/from-pgn/ai",
+        json={
+            "provider": "openai",
+            "pgn_text": '[Event "Missing"]\n[Result "*"]\n\n1. e4 e5 *',
+        },
+    )
+
+    assert response.status_code == 422
+    assert "Every PGN game must include" in response.json()["detail"]
+
+
 def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypatch) -> None:
     monkeypatch.setattr("app.api.engine.load_active_style_profile", lambda: None)
 
@@ -542,6 +687,52 @@ def test_play_turn_from_pgn_uses_active_style_profile_file(monkeypatch) -> None:
     assert response.json()["bot_move"] == "e7e5"
 
 
+def test_play_turn_from_pgn_auto_selects_active_target_profile_side(monkeypatch) -> None:
+    def fake_candidates(
+        self: StockfishEngine,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+        count: int,
+    ) -> tuple[CandidateMove, ...]:
+        assert board.turn == chess.BLACK
+        return (
+            CandidateMove(
+                rank=1,
+                move=chess.Move.from_uci("e7e5"),
+                san="e5",
+                score_cp=12,
+                mate_in=None,
+                pv=(chess.Move.from_uci("e7e5"),),
+            ),
+        )
+
+    monkeypatch.setattr(StockfishEngine, "candidate_moves", fake_candidates)
+    monkeypatch.setattr(
+        "app.api.engine.load_active_style_profile",
+        lambda: (_style_profile_payload_with_features(), None),
+    )
+
+    response = client.post(
+        "/engine/play-turn/from-pgn",
+        json={
+            "fen": "startpos",
+            "player_move": "e2e4",
+            "pgn_text": "active target player",
+            "count": 5,
+            "engine_weight": 1,
+            "style_weight": 0,
+            "random_weight": 0,
+        },
+    )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["bot_move"] == "e7e5"
+    assert body["bot_candidates"][0]["style_side"] == "black"
+
+
 def test_bot_turn_from_pgn_returns_first_bot_move(monkeypatch) -> None:
     monkeypatch.setattr("app.api.engine.load_active_style_profile", lambda: None)
 
@@ -625,3 +816,19 @@ def _style_profile_payload() -> dict[str, object]:
         "positions": 40,
         "by_side": {"white": side, "black": side},
     }
+
+
+def _style_profile_payload_with_features() -> dict[str, object]:
+    payload = _style_profile_payload()
+    feature = {
+        "profile_value": 0.8,
+        "weight": 0.9,
+        "confidence": 1.0,
+        "samples": 8,
+    }
+    for side in ("white", "black"):
+        payload["by_side"][side]["features"] = {
+            "king_attack": feature,
+            "piece_activity": feature,
+        }
+    return payload

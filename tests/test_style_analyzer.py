@@ -1,7 +1,7 @@
 from io import StringIO
 
 from app.services.pgn_importer import import_pgn_stream
-from app.services.style_analyzer import analyze_style
+from app.services.style_analyzer import analyze_style, analyze_target_player_style
 
 
 def test_analyze_style_records_openings_castling_and_captures() -> None:
@@ -105,3 +105,34 @@ def test_style_profile_to_dict_includes_version_1_1_features() -> None:
     assert "checking_move" in white_features
     assert white_features["checking_move"]["profile_value"] > 0
     assert white_features["piece_activity"]["confidence"] > 0
+
+
+def test_analyze_target_player_style_groups_games_by_target_side() -> None:
+    import_result = import_pgn_stream(
+        StringIO(
+            """
+[Event "Target White"]
+[TargetSide "w"]
+[Result "*"]
+
+1. d4 d5 2. c4 e6 *
+
+[Event "Target Black"]
+[TargetSide "b"]
+[Result "*"]
+
+1. e4 c5 2. Nf3 d6 *
+""".strip()
+        )
+    )
+
+    profile = analyze_target_player_style(import_result)
+
+    assert profile.games == 2
+    assert profile.positions == 4
+    assert profile.by_side["white"].games == 1
+    assert profile.by_side["black"].games == 1
+    assert profile.by_side["white"].opening.first_moves == {"d4": 1}
+    assert profile.by_side["black"].opening.first_moves == {"c5": 1}
+    assert profile.by_side["white"].tendencies.played_moves == 2
+    assert profile.by_side["black"].tendencies.played_moves == 2
