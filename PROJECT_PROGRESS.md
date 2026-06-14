@@ -1,14 +1,14 @@
 # ChessBot Project Progress
 
-Last updated: 2026-06-13
+Last updated: 2026-06-14
 
 This document is the working progress record for future development. It should be read before planning or implementing later versions so the project state, version goals, and design decisions remain clear.
 
 ## Current Status
 
-Version 1.0 MVP is complete and locally runnable. Version 1.1 is complete and locally runnable. The project can begin Version 1.2 planning and development.
+Version 1.0 MVP is complete and locally runnable. Version 1.1 expanded rule-based style features. Version 1.2 added AI-assisted Style Profile v2 generation. Version 1.3 is now defined as the multi-PGN analysis milestone, using the existing importer and style analysis flow to aggregate style evidence across multiple PGN games.
 
-Verification performed on 2026-06-13:
+Verification history:
 
 - Test suite passed for Version 1.0 MVP baseline: 19 tests passed.
 - Test suite passed after Version 1.1 core implementation: 27 tests passed.
@@ -16,6 +16,8 @@ Verification performed on 2026-06-13:
 - Stockfish availability check returned `True`.
 - FastAPI backend, PGN import, style analysis, style move selection, and web board are present.
 - Version 1.1 feature schema, candidate feature analyzer, style scorer, selector integration, API explanation fields, web feature display, and tests are present.
+- Version 1.2 AI-assisted profile APIs and provider fallback behavior are present.
+- Version 1.3 is a documentation-level milestone designation for the existing multi-game PGN import and aggregate style analysis behavior; no code changes were made for this version definition.
 
 Known non-blocking issue:
 
@@ -207,11 +209,11 @@ Completion notes:
 
 ## Version 1.2: AI-Assisted Style Profile v2
 
-Status: planned.
+Status: complete.
 
 Purpose:
 
-Version 1.2 adds AI analysis of the source player's PGN to produce a richer Style Profile v2. AI should improve the source style profile, not directly play moves in this version.
+Version 1.2 adds AI analysis of the source player's PGN to produce a richer Style Profile v2. AI improves the source style profile, not directly playing moves in this version.
 
 Key design decision:
 
@@ -290,7 +292,7 @@ Why AI should not play directly in Version 1.2:
 - Preserve Stockfish as the source of tactical soundness.
 - Make the value of AI measurable as an improvement to style profiling.
 
-Possible API shape:
+Implemented API shape:
 
 ```text
 POST /style-profile/from-pgn/ai
@@ -300,14 +302,22 @@ Inputs:
 
 - `pgn_text`
 - optional `style_side`
-- optional `max_games`
-- optional existing rule-based profile
+- optional provider selection: `mock`, `openai`, or `gemini`
 
 Outputs:
 
 - rule-based profile
 - AI profile
 - combined Style Profile v2
+- warnings, fallback status, provider, model, saved profile path, and target side
+
+Implemented modules and behavior:
+
+- `app/services/style_profile_v2.py`: provider abstraction, mock provider, OpenAI provider, Gemini provider, validation, fallback merging, and structured profile schema handling.
+- `app/api/style_profile.py`: `POST /style-profile/from-pgn/ai` and `POST /style-profile/active`.
+- The web page can generate, display, and save an active style profile.
+- If OpenAI or Gemini is unavailable or not configured, the API falls back to the mock provider and reports the fallback.
+- AI output remains constrained to the same Version 1.1 feature schema used by the candidate feature analyzer.
 
 Version 1.2 should be evaluated by comparing:
 
@@ -316,11 +326,56 @@ Version 1.2 should be evaluated by comparing:
 - Same PGN, same positions, same Stockfish candidates.
 - Differences in selected moves and explanation quality.
 
+## Version 1.3: Multi-PGN Analysis
+
+Status: defined on existing modules.
+
+Purpose:
+
+Version 1.3 names and records the current multi-PGN style analysis capability. A user can provide PGN text containing multiple games, and the importer/style analyzer aggregate those games into one style profile for later move selection.
+
+Key design decision:
+
+Version 1.3 remains a pre-game analysis milestone. It does not change the in-game move source: Stockfish still generates candidate moves, and the style system reranks them.
+
+Current multi-PGN flow:
+
+```text
+One PGN text block containing multiple games
+  -> `import_pgn_stream`
+  -> `PgnImportResult.games` and `PgnImportResult.moves`
+  -> `analyze_style`
+  -> aggregate `StyleProfile.by_side.white` and `StyleProfile.by_side.black`
+  -> optional AI-assisted Style Profile v2 generation
+  -> active style profile used by move selection
+```
+
+Implemented behavior:
+
+- The PGN importer reads games sequentially until end-of-file.
+- Import statistics aggregate game count, positions, results, failed games, and average plies.
+- Each `GameRecord` keeps its own event, players, result, target side, and move records.
+- The style analyzer aggregates opening choices, castling behavior, captures, queen trades, and Version 1.1 feature values across all imported games.
+- The AI-assisted profile API can accept a multi-game PGN text block and produce one combined style profile.
+- Existing tests cover multiple result counting, PGN parse failure handling, style profile generation, AI profile generation, active profile saving, and move selection with generated profiles.
+
+Known limitations:
+
+- `TargetSide` metadata is already parsed, but current aggregate rule-based analysis still builds both white-side and black-side profiles from each game rather than filtering every game to only the target player side.
+- The next target-player profile library should store both the target player's white profile and black profile in a named player JSON file.
+- When playing against a selected target player, the bot should automatically use the target player's black profile when the user plays White, and the target player's white profile when the user plays Black.
+
 ## Later Version Ideas
 
 These are not committed yet.
 
-Possible Version 1.3:
+Possible Version 1.4:
+
+- Target player style profile library under `target_player_styles/`.
+- Named player selection in the web UI.
+- Automatic profile-side selection based on the bot's color.
+
+Possible Version 1.5:
 
 - AI candidate reranker as an optional mode.
 - AI reviews Stockfish candidates in real time and adds semantic style scores.
