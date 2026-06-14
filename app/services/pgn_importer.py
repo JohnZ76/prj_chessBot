@@ -26,6 +26,7 @@ class GameRecord:
     event: str
     white: str
     black: str
+    target_side: str
     result: str
     moves: tuple[MoveRecord, ...]
 
@@ -90,6 +91,7 @@ def import_pgn_stream(handle: TextIO) -> PgnImportResult:
         stats.games += 1
         game_index = stats.games
         result = game.headers.get("Result", "*")
+        target_side = _target_side(game.headers.get("TargetSide", ""))
         _record_result(stats, result)
 
         if game.errors:
@@ -106,6 +108,7 @@ def import_pgn_stream(handle: TextIO) -> PgnImportResult:
                 event=game.headers.get("Event", ""),
                 white=game.headers.get("White", ""),
                 black=game.headers.get("Black", ""),
+                target_side=target_side,
                 result=result,
                 moves=tuple(game_moves),
             )
@@ -152,3 +155,12 @@ def _record_result(stats: PgnImportStats, result: str) -> None:
         stats.draws += 1
     else:
         stats.unknown_results += 1
+
+
+def _target_side(value: str) -> str:
+    normalized = value.strip().lower()
+    if normalized == "w":
+        return "white"
+    if normalized == "b":
+        return "black"
+    return ""

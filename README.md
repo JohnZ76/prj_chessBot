@@ -17,6 +17,23 @@ Stockfish is configured through `STOCKFISH_PATH`. On this machine the detected p
 C:\stockfish\stockfish.exe
 ```
 
+Version 1.2 can use OpenAI as the AI-assisted style profile provider. Add your
+key to `.env`:
+
+```text
+OPENAI_API_KEY=your_key_here
+OPENAI_MODEL=gpt-4o-mini
+GEMINI_API_KEY=your_gemini_key_here
+GEMINI_MODEL=gemini-2.0-flash
+AI_STYLE_PROVIDER=openai
+AI_STYLE_TIMEOUT=30
+```
+
+The web page can switch between No AI, OpenAI, Gemini, and Manual style
+analysis. If an AI provider is not configured, unavailable, or out of quota, the
+style analysis API falls back to the local mock provider and reports the
+fallback in the response warnings.
+
 ## Run
 
 ```powershell
@@ -32,6 +49,7 @@ Open:
 - `POST /engine/style-move`
 - `POST /engine/style-move/from-pgn`
 - `POST /engine/play-turn/from-pgn`
+- `POST /style-profile/from-pgn/ai`
 
 Open the built-in web page at:
 

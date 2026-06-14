@@ -8,6 +8,7 @@ def test_import_pgn_records_positions_and_true_moves() -> None:
         StringIO(
             """
 [Event "Test Game"]
+[TargetSide "b"]
 [White "Alice"]
 [Black "Bob"]
 [Result "1-0"]
@@ -24,6 +25,7 @@ def test_import_pgn_records_positions_and_true_moves() -> None:
 
     assert len(result.games) == 1
     assert result.games[0].event == "Test Game"
+    assert result.games[0].target_side == "black"
     assert result.games[0].white == "Alice"
     assert result.games[0].black == "Bob"
     assert result.games[0].plies == 4
@@ -37,6 +39,22 @@ def test_import_pgn_records_positions_and_true_moves() -> None:
 
     assert result.moves[1].turn == "black"
     assert result.moves[1].move_uci == "e7e5"
+
+
+def test_import_pgn_reads_white_target_side() -> None:
+    result = import_pgn_stream(
+        StringIO(
+            """
+[Event "Target White"]
+[TargetSide "w"]
+[Result "*"]
+
+1. d4 d5 *
+""".strip()
+        )
+    )
+
+    assert result.games[0].target_side == "white"
 
 
 def test_import_pgn_counts_multiple_results() -> None:

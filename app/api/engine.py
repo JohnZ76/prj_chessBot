@@ -17,6 +17,7 @@ from app.services.style_analyzer import (
     analyze_style,
 )
 from app.services.style_features import StyleFeatureProfile
+from app.services.style_profile_storage import load_active_style_profile
 from app.services.style_selector import ScoredStyleMove, StyleSide, StyleWeights, score_style_moves
 
 router = APIRouter(prefix="/engine", tags=["engine"])
@@ -96,6 +97,14 @@ class PlayTurnFromPgnRequest(CandidateMovesRequest):
     random_seed: int | None = None
 
 
+class BotTurnFromPgnRequest(CandidateMovesRequest):
+    pgn_text: str = Field(min_length=1)
+    engine_weight: float = Field(default=0.65, ge=0, le=1)
+    style_weight: float = Field(default=0.30, ge=0, le=1)
+    random_weight: float = Field(default=0.05, ge=0, le=1)
+    random_seed: int | None = None
+
+
 class BestMoveResponse(BaseModel):
     fen: str
     best_move: str
@@ -165,6 +174,13 @@ class GameStateResponse(BaseModel):
 class PlayTurnFromPgnResponse(GameStateResponse):
     player_move: str
     player_san: str
+    bot_move: str | None = None
+    bot_san: str | None = None
+    bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
+    style_profile: dict[str, object]
+
+
+class BotTurnFromPgnResponse(GameStateResponse):
     bot_move: str | None = None
     bot_san: str | None = None
     bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
@@ -262,6 +278,28 @@ def _to_style_profile(profile: StyleProfileRequest) -> StyleProfile:
             for side, side_profile in profile.by_side.items()
         },
     )
+
+
+def _to_style_profile_from_dict(profile: dict[str, object]) -> StyleProfile:
+    return _to_style_profile(StyleProfileRequest.model_validate(profile))
+
+
+def _profile_for_request(
+    pgn_text: str,
+    request_profile: StyleProfileRequest | None = None,
+) -> tuple[StyleProfile, Literal["white", "black"] | None]:
+    active_profile = load_active_style_profile()
+    if active_profile is not None:
+        profile_dict, active_style_side = active_profile
+        return _to_style_profile_from_dict(profile_dict), active_style_side
+
+    if request_profile is not None:
+        return _to_style_profile(request_profile), None
+
+    import_result = import_pgn_stream(StringIO(pgn_text))
+    if import_result.stats.games == 0:
+        raise HTTPException(status_code=422, detail="PGN did not contain any games.")
+    return analyze_style(import_result), None
 
 
 def _score_style_move(
@@ -457,13 +495,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
     player_san = board.san(player_move)
     board.push(player_move)
 
-    if request.style_profile is not None:
-        profile = _to_style_profile(request.style_profile)
-    else:
-        import_result = import_pgn_stream(StringIO(request.pgn_text))
-        if import_result.stats.games == 0:
-            raise HTTPException(status_code=422, detail="PGN did not contain any games.")
-        profile = analyze_style(import_result)
+    profile, active_style_side = _profile_for_request(request.pgn_text, request.style_profile)
     bot_candidates: list[ScoredStyleMoveResponse] = []
     bot_move_uci: str | None = None
     bot_san: str | None = None
@@ -480,7 +512,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
                 style=request.style_weight,
                 randomness=request.random_weight,
             ),
-            style_side=request.style_side,
+            style_side=active_style_side or request.style_side,
             random_seed=request.random_seed,
         )
         bot_move = chess.Move.from_uci(bot_response.selected_move)
@@ -504,6 +536,47 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
         bot_move=bot_move_uci,
         bot_san=bot_san,
         bot_candidates=bot_candidates,
+        style_profile=profile.to_dict(),
+    )
+
+
+@router.post("/bot-turn/from-pgn", response_model=BotTurnFromPgnResponse)
+def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
+    board = _board_from_fen(request.fen)
+    if board.is_game_over(claim_draw=True):
+        raise HTTPException(status_code=409, detail="Game is already over.")
+
+    profile, active_style_side = _profile_for_request(request.pgn_text)
+    bot_response = _score_style_move(
+        board,
+        profile,
+        count=request.count,
+        time_limit=request.time_limit,
+        depth=request.depth,
+        weights=StyleWeights(
+            engine=request.engine_weight,
+            style=request.style_weight,
+            randomness=request.random_weight,
+        ),
+        style_side=active_style_side or "auto",
+        random_seed=request.random_seed,
+    )
+    bot_move = chess.Move.from_uci(bot_response.selected_move)
+    board.push(bot_move)
+    state = _game_state(board)
+
+    return BotTurnFromPgnResponse(
+        fen=state.fen,
+        turn=state.turn,
+        legal_moves=state.legal_moves,
+        is_check=state.is_check,
+        is_game_over=state.is_game_over,
+        outcome=state.outcome,
+        winner=state.winner,
+        status=state.status,
+        bot_move=bot_response.selected_move,
+        bot_san=bot_response.selected_san,
+        bot_candidates=bot_response.candidates,
         style_profile=profile.to_dict(),
     )
 

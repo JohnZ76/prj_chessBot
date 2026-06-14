@@ -10,6 +10,8 @@ from app.services.style_analyzer import (
 )
 from app.services.style_features import FEATURE_NAMES, StyleFeatureProfile
 from app.services.style_profile_v2 import (
+    GeminiStyleProfileProvider,
+    OpenAIStyleProfileProvider,
     RawAiSideProfile,
     RawAiStyleProfile,
     build_style_profile_v2,
@@ -109,6 +111,95 @@ def test_score_style_moves_accepts_style_profile_v2_wrapper() -> None:
     assert scored[0].candidate.move == chess.Move.from_uci("e2e4")
     assert scored[0].style_report is not None
     assert scored[0].style_report.feature_scores
+
+
+def test_openai_provider_parses_structured_response() -> None:
+    class FakeClient:
+        def __init__(self) -> None:
+            self.payload: dict[str, object] | None = None
+
+        def create_response(self, payload: dict[str, object]) -> dict[str, object]:
+            self.payload = payload
+            return {
+                "output_text": (
+                    '{"by_side":{"white":{"style_summary":"Active attacking style.",'
+                    '"feature_preferences":{"king_attack":0.9,"simplification":0.2},'
+                    '"feature_weights":{"king_attack":0.8,"simplification":0.7},'
+                    '"preferred_plans":["kingside pressure"],'
+                    '"avoidances":["early simplification"]}}}'
+                )
+            }
+
+    fake_client = FakeClient()
+    provider = OpenAIStyleProfileProvider(
+        api_key="test-key",
+        model="test-model",
+        timeout=5,
+        client=fake_client,
+    )
+
+    raw_profile = provider.analyze_style(
+        pgn_text='[Event "Style"]\n[Result "*"]\n\n1. e4 e5 *',
+        rule_based_profile=_style_profile(),
+        style_side="white",
+    )
+
+    assert raw_profile.provider == "openai"
+    assert raw_profile.model == "test-model"
+    assert raw_profile.by_side["white"].feature_preferences["king_attack"] == 0.9
+    assert fake_client.payload is not None
+    assert fake_client.payload["model"] == "test-model"
+
+
+def test_gemini_provider_parses_structured_response() -> None:
+    class FakeClient:
+        def __init__(self) -> None:
+            self.model = ""
+            self.payload: dict[str, object] | None = None
+
+        def generate_content(self, *, model: str, payload: dict[str, object]) -> dict[str, object]:
+            self.model = model
+            self.payload = payload
+            return {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": (
+                                        '{"by_side":{"black":{"style_summary":"Counterattacking style.",'
+                                        '"feature_preferences":{"king_attack":0.8,"simplification":0.3},'
+                                        '"feature_weights":{"king_attack":0.9,"simplification":0.6},'
+                                        '"preferred_plans":["counterplay"],'
+                                        '"avoidances":["passive defense"]}}}'
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+
+    fake_client = FakeClient()
+    provider = GeminiStyleProfileProvider(
+        api_key="test-key",
+        model="gemini-test",
+        timeout=5,
+        client=fake_client,
+    )
+
+    raw_profile = provider.analyze_style(
+        pgn_text='[Event "Style"]\n[TargetSide "b"]\n[Result "*"]\n\n1. e4 e5 *',
+        rule_based_profile=_style_profile(),
+        style_side="black",
+    )
+
+    assert raw_profile.provider == "gemini"
+    assert raw_profile.model == "gemini-test"
+    assert raw_profile.by_side["black"].feature_weights["king_attack"] == 0.9
+    assert fake_client.model == "gemini-test"
+    assert fake_client.payload is not None
+    assert fake_client.payload["generationConfig"]["response_mime_type"] == "application/json"
 
 
 def _style_profile() -> StyleProfile:

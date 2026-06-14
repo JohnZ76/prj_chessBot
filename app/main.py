@@ -300,12 +300,12 @@ def home() -> str:
     <div class="layout">
       <section class="board-shell">
         <div class="board-wrap">
-          <div class="ranks">
+          <div id="rank-labels" class="ranks">
             <span>8</span><span>7</span><span>6</span><span>5</span>
             <span>4</span><span>3</span><span>2</span><span>1</span>
           </div>
           <div id="board" class="board" aria-label="Chess board"></div>
-          <div class="files">
+          <div id="file-labels" class="files">
             <span>a</span><span>b</span><span>c</span><span>d</span>
             <span>e</span><span>f</span><span>g</span><span>h</span>
           </div>
@@ -333,32 +333,46 @@ def home() -> str:
           <button id="new-game" type="button" class="command" title="重新开始一盘棋。Start a new game from the initial position.">新开局 / New game</button>
           <button id="flip-board" type="button" class="command secondary" title="翻转棋盘视角，不改变当前局面。Flip the board view without changing the position.">翻转棋盘 / Flip board</button>
         </div>
+        <label title="选择玩家实际执白还是执黑。Choose whether the player plays White or Black.">
+          玩家执棋方 / Player side
+          <select id="player-side" title="选择玩家实际执白还是执黑。Choose whether the player plays White or Black.">
+            <option value="white" selected>白方 / White</option>
+            <option value="black">黑方 / Black</option>
+          </select>
+        </label>
         <label title="范围：至少 1 个字符。粘贴用于分析和模仿风格的 PGN 棋局文本。Range: at least 1 character. Paste PGN games used to analyze and imitate playing style.">
           PGN 风格来源 / PGN style source (至少 1 个字符 / min 1 char)
           <textarea id="pgn-text" name="pgn_text" required placeholder="粘贴 PGN 棋局文本 / Paste PGN game text" title="粘贴用于分析和模仿风格的 PGN 棋局文本。Paste PGN games used to analyze and imitate playing style.">[Event "Example"]
+[TargetSide "b"]
 [Result "*"]
 
 1. e4 e5 2. Nf3 Nc6 *</textarea>
         </label>
-        <label title="范围：auto、white、black。选择机器人模仿 PGN 中哪一方的风格。Range: auto, white, or black. Choose which PGN side the bot imitates.">
-          机器人风格方 / Bot style side (auto / white / black)
-          <select id="style-side" name="style_side" title="选择机器人模仿 PGN 中哪一方的风格。Choose which PGN side the bot imitates.">
-            <option value="auto">自动匹配当前方 / Auto: match side to move</option>
-            <option value="white">模仿白方 / White style from PGN</option>
-            <option value="black" selected>模仿黑方 / Black style from PGN</option>
+        <label title="选择风格分析工具。Choose the style analysis tool.">
+          风格分析工具 / Style analysis tool
+          <select id="style-tool" title="选择风格分析工具。Choose the style analysis tool.">
+            <option value="mock">无AI / No AI</option>
+            <option value="openai">OpenAI</option>
+            <option value="gemini" selected>Gemini</option>
+            <option value="manual">手动 / Manual</option>
           </select>
+        </label>
+        <label id="manual-style-panel" style="display: none;" title="手动粘贴 Style Profile JSON，然后点击确认手动内容。Paste Style Profile JSON manually, then confirm it.">
+          手动风格 JSON / Manual style JSON
+          <textarea id="manual-style-json" class="feature-output" placeholder="在这里粘贴 combined_profile JSON，或完整分析结果 JSON。Paste combined_profile JSON, or the full analysis result JSON here."></textarea>
+          <button id="confirm-manual-style" type="button" class="command secondary" title="确认手动 JSON 并关闭输入框。Confirm manual JSON and close this input.">确认手动内容 / Confirm manual content</button>
         </label>
         <div class="actions">
           <button id="analyze-style" type="button" class="command" title="分析上方 PGN 并生成风格特征画像。Analyze the PGN above and generate a style feature profile.">风格分析 / Analyze style</button>
         </div>
-        <label title="只读区域。点击风格分析后，这里显示中英文风格特征分析结果，并且后续下棋会使用该结果。Read-only. After Analyze style, this shows bilingual style feature analysis results and later bot moves use this profile.">
+        <label title="只读区域。点击风格分析后，这里显示中英文风格特征分析结果。Read-only. After Analyze style, this shows bilingual style feature analysis results.">
           风格特征分析结果 / Style feature analysis result
           <textarea id="style-analysis-result" class="feature-output" readonly aria-readonly="true" placeholder="风格分析结果会显示在这里。Style analysis results appear here."></textarea>
         </label>
         <div class="grid">
           <label title="范围：5 到 10。候选步数越多，机器人会比较更多可能走法，但耗时略高。Range: 5 to 10. More candidates means the bot compares more possible moves, with slightly more cost.">
             候选步数 / Candidate count (5 ~ 10)
-            <input id="count" type="number" min="5" max="10" value="5" placeholder="5 ~ 10" title="候选步数越多，机器人会比较更多可能走法，但耗时略高。More candidates means the bot compares more possible moves, with slightly more cost.">
+            <input id="count" type="number" min="5" max="10" value="10" placeholder="5 ~ 10" title="候选步数越多，机器人会比较更多可能走法，但耗时略高。More candidates means the bot compares more possible moves, with slightly more cost.">
           </label>
           <label title="范围：0.01 到 10 秒。每步给 Stockfish 的思考时间；越大通常越强但等待更久。Range: 0.01 to 10 seconds. Thinking time per move for Stockfish; higher is usually stronger but slower.">
             思考时间 / Time limit (0.01 ~ 10 秒 / sec)
@@ -368,11 +382,11 @@ def home() -> str:
         <div class="grid">
           <label title="范围：0 到 1。引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Range: 0 to 1. Engine strength weight; closer to 1 favors Stockfish recommendations more.">
             引擎权重 / Engine weight (0 ~ 1)
-            <input id="engine-weight" type="number" min="0" max="1" step="0.01" value="0.65" placeholder="0 ~ 1" title="引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Engine strength weight; closer to 1 favors Stockfish recommendations more.">
+            <input id="engine-weight" type="number" min="0" max="1" step="0.01" value="0.35" placeholder="0 ~ 1" title="引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Engine strength weight; closer to 1 favors Stockfish recommendations more.">
           </label>
           <label title="范围：0 到 1。风格模仿权重；越接近 1，越偏向 PGN 中的走棋习惯。Range: 0 to 1. Style imitation weight; closer to 1 favors the PGN player's habits more.">
             风格权重 / Style weight (0 ~ 1)
-            <input id="style-weight" type="number" min="0" max="1" step="0.01" value="0.30" placeholder="0 ~ 1" title="风格模仿权重；越接近 1，越偏向 PGN 中的走棋习惯。Style imitation weight; closer to 1 favors the PGN player's habits more.">
+            <input id="style-weight" type="number" min="0" max="1" step="0.01" value="0.60" placeholder="0 ~ 1" title="风格模仿权重；越接近 1，越偏向 PGN 中的走棋习惯。Style imitation weight; closer to 1 favors the PGN player's habits more.">
           </label>
         </div>
         <div class="grid">
@@ -409,6 +423,8 @@ def home() -> str:
     const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
     const boardEl = document.querySelector("#board");
+    const rankLabelsEl = document.querySelector("#rank-labels");
+    const fileLabelsEl = document.querySelector("#file-labels");
     const statusEl = document.querySelector("#status");
     const turnEl = document.querySelector("#turn");
     const playerMoveEl = document.querySelector("#player-move");
@@ -418,6 +434,10 @@ def home() -> str:
     const botFeatureLogEl = document.querySelector("#bot-feature-log");
     const styleAnalysisResultEl = document.querySelector("#style-analysis-result");
     const pgnMoveListEl = document.querySelector("#pgn-move-list");
+    const styleToolEl = document.querySelector("#style-tool");
+    const manualStylePanelEl = document.querySelector("#manual-style-panel");
+    const manualStyleJsonEl = document.querySelector("#manual-style-json");
+    const playerSideEl = document.querySelector("#player-side");
     const promotionEl = document.querySelector("#promotion");
 
     let game = {
@@ -431,7 +451,6 @@ def home() -> str:
     let isBusy = false;
     let isFlipped = false;
     let botFeatureMoveCount = 0;
-    let activeStyleProfile = null;
     let moveHistory = [];
 
     const FEATURE_LABELS = {
@@ -463,6 +482,10 @@ def home() -> str:
 
     document.querySelector("#new-game").addEventListener("click", resetGame);
     document.querySelector("#analyze-style").addEventListener("click", analyzeStyleProfile);
+    document.querySelector("#confirm-manual-style").addEventListener("click", confirmManualStyle);
+    styleToolEl.addEventListener("change", () => {
+      manualStylePanelEl.style.display = styleToolEl.value === "manual" ? "grid" : "none";
+    });
     document.querySelector("#flip-board").addEventListener("click", () => {
       isFlipped = !isFlipped;
       selected = null;
@@ -481,7 +504,7 @@ def home() -> str:
 
     render();
 
-    function resetGame() {
+    async function resetGame() {
       game = {
         fen: START_FEN,
         turn: "white",
@@ -500,11 +523,16 @@ def home() -> str:
       statusEl.textContent = "White to move.";
       promotionEl.classList.remove("open");
       render();
+      if (playerSideEl.value === "black") {
+        isFlipped = true;
+        await playBotOpeningMove();
+      }
     }
 
     function render() {
       const pieces = parseFen(game.fen);
       const squares = boardSquares();
+      renderBoardLabels();
       boardEl.innerHTML = "";
 
       for (const square of squares) {
@@ -529,6 +557,13 @@ def home() -> str:
 
       turnEl.textContent = title(game.turn);
       fenEl.textContent = game.fen;
+    }
+
+    function renderBoardLabels() {
+      const ranks = isFlipped ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
+      const files = isFlipped ? [...FILES].reverse() : FILES;
+      rankLabelsEl.innerHTML = ranks.map((rank) => `<span>${rank}</span>`).join("");
+      fileLabelsEl.innerHTML = files.map((file) => `<span>${file}</span>`).join("");
     }
 
     function boardSquares() {
@@ -584,8 +619,12 @@ def home() -> str:
     async function analyzeStyleProfile() {
       const analyzeButton = document.querySelector("#analyze-style");
       const pgnText = document.querySelector("#pgn-text").value;
-      const selectedSide = document.querySelector("#style-side").value;
-      const analysisSide = selectedSide === "auto" ? "both" : selectedSide;
+      const selectedTool = styleToolEl.value;
+
+      if (selectedTool === "manual") {
+        await useManualStyleProfile();
+        return;
+      }
 
       analyzeButton.disabled = true;
       styleAnalysisResultEl.value = "正在分析 PGN 风格特征...\\nAnalyzing PGN style features...";
@@ -597,8 +636,7 @@ def home() -> str:
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
             pgn_text: pgnText,
-            style_side: analysisSide,
-            provider: "mock"
+            provider: selectedTool
           })
         });
         const body = await response.json();
@@ -606,12 +644,11 @@ def home() -> str:
           throw new Error(body.detail || "Style analysis failed");
         }
 
-        activeStyleProfile = body.combined_profile;
         styleAnalysisResultEl.value = formatStyleAnalysisResult(body);
+        await saveActiveStyleProfile(JSON.stringify(body.combined_profile));
         statusEl.textContent = "Style profile ready.";
-        logEl.innerHTML = "风格分析已完成，之后 Bot 会参考该风格特征画像。<br>Style analysis is complete. Later bot moves will use this profile.";
+        logEl.innerHTML = `风格分析已完成并保存，之后 Bot 会读取本地风格文件。<br>Style analysis is complete and saved. Later bot moves will read the local style file.<br><strong>${escapeHtml(body.saved_profile_path)}</strong>`;
       } catch (error) {
-        activeStyleProfile = null;
         styleAnalysisResultEl.value = `风格分析失败 / Style analysis failed\n${error.message}`;
         statusEl.textContent = "Style analysis failed.";
         logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
@@ -620,12 +657,40 @@ def home() -> str:
       }
     }
 
+    async function confirmManualStyle() {
+      await useManualStyleProfile();
+      manualStylePanelEl.style.display = "none";
+    }
+
+    async function useManualStyleProfile() {
+      const body = await saveActiveStyleProfile(manualStyleJsonEl.value);
+      styleAnalysisResultEl.value = formatCombinedProfileResult(body.combined_profile, body.saved_profile_path);
+      statusEl.textContent = "Manual style profile saved.";
+      logEl.innerHTML = `手动风格特征已保存，之后 Bot 会从本地文件读取它。<br>Manual style features saved. Later bot moves will read it from local file.<br><strong>${escapeHtml(body.saved_profile_path)}</strong>`;
+    }
+
+    async function saveActiveStyleProfile(profileText) {
+      const response = await fetch("/style-profile/active", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          profile_text: profileText
+        })
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body.detail || "Saving style profile failed");
+      }
+      return body;
+    }
+
     function formatStyleAnalysisResult(body) {
       const aiProfile = body.ai_profile || {};
       const bySide = aiProfile.by_side || {};
       const lines = [
         "风格特征分析结果 / Style Feature Analysis Result",
         `Provider / 分析提供方: ${body.provider || "-"}`,
+        `Model / 模型: ${body.model || "-"}`,
         `Fallback / 回退模式: ${body.fallback_used ? "是 / Yes" : "否 / No"}`,
         `Saved file / 本地保存文件: ${body.saved_profile_path || "-"}`,
         `Schema / 结构版本: ${aiProfile.schema_version || "-"}; Feature schema / 特征版本: ${aiProfile.feature_schema_version || "-"}`,
@@ -679,6 +744,30 @@ def home() -> str:
       return lines.join("\\n");
     }
 
+    function formatCombinedProfileResult(profile, savedProfilePath) {
+      const lines = [
+        "风格特征分析结果 / Style Feature Analysis Result",
+        "Provider / 分析提供方: manual",
+        `Saved file / 本地保存文件: ${savedProfilePath || "-"}`,
+        ""
+      ];
+      const bySide = profile.by_side || {};
+      for (const [side, sideProfile] of Object.entries(bySide)) {
+        lines.push(`${sideLabel(side)} / ${side.toUpperCase()}`);
+        lines.push("Feature values / 风格特征数值:");
+        const features = sideProfile.features || {};
+        for (const [name, feature] of Object.entries(features)) {
+          lines.push(
+            `- ${analysisFeatureLabel(name)} [${name}]: ` +
+            `Preference / 偏好值 ${formatFeatureValue(feature.profile_value)}; ` +
+            `Weight / 权重 ${formatFeatureValue(feature.weight)}`
+          );
+        }
+        lines.push("");
+      }
+      return lines.join("\\n");
+    }
+
     function sideLabel(side) {
       if (side === "white") {
         return "白方风格";
@@ -718,7 +807,6 @@ def home() -> str:
         fen: game.fen,
         player_move: move,
         pgn_text: document.querySelector("#pgn-text").value,
-        style_side: document.querySelector("#style-side").value,
         count: Number(document.querySelector("#count").value),
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),
@@ -728,9 +816,6 @@ def home() -> str:
       const randomSeed = document.querySelector("#random-seed").value;
       if (randomSeed) {
         payload.random_seed = Number(randomSeed);
-      }
-      if (activeStyleProfile) {
-        payload.style_profile = activeStyleProfile;
       }
 
       try {
@@ -763,6 +848,72 @@ def home() -> str:
         isBusy = false;
         render();
       }
+    }
+
+    async function playBotOpeningMove() {
+      isBusy = true;
+      statusEl.textContent = "Bot is making the first move...";
+      logEl.textContent = "Thinking.";
+      render();
+
+      const payload = {
+        fen: game.fen,
+        pgn_text: document.querySelector("#pgn-text").value,
+        count: Number(document.querySelector("#count").value),
+        time_limit: Number(document.querySelector("#time-limit").value),
+        engine_weight: Number(document.querySelector("#engine-weight").value),
+        style_weight: Number(document.querySelector("#style-weight").value),
+        random_weight: Number(document.querySelector("#random-weight").value)
+      };
+      const randomSeed = document.querySelector("#random-seed").value;
+      if (randomSeed) {
+        payload.random_seed = Number(randomSeed);
+      }
+
+      try {
+        const response = await fetch("/engine/bot-turn/from-pgn", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          throw new Error(body.detail || "Bot opening move failed");
+        }
+
+        game = {
+          fen: body.fen,
+          turn: body.turn,
+          legalMoves: body.legal_moves,
+          isGameOver: body.is_game_over
+        };
+        playerMoveEl.textContent = "-";
+        botMoveEl.textContent = body.bot_san || "-";
+        statusEl.textContent = body.status;
+        logEl.innerHTML = `<div><strong>Bot:</strong> ${escapeHtml(body.bot_san || "-")} (${escapeHtml(body.bot_move || "-")})</div><div><strong>Next:</strong> ${title(body.turn)} to move.</div>`;
+        appendBotOnlyPgnMove(body, "white");
+        appendBotFeatureLog({bot_san: body.bot_san, bot_move: body.bot_move, bot_candidates: body.bot_candidates});
+      } catch (error) {
+        statusEl.textContent = "Bot opening move failed.";
+        logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
+      } finally {
+        isBusy = false;
+        render();
+      }
+    }
+
+    function appendBotOnlyPgnMove(body, botSide) {
+      if (botSide === "white") {
+        moveHistory.push({white: body.bot_san || "", black: ""});
+      } else if (moveHistory.length === 0 || moveHistory[moveHistory.length - 1].black) {
+        moveHistory.push({white: "...", black: body.bot_san || ""});
+      } else {
+        moveHistory[moveHistory.length - 1].black = body.bot_san || "";
+      }
+      pgnMoveListEl.value = moveHistory
+        .map((pair, index) => `${index + 1}. ${pair.white || "..."} ${pair.black || ""}`.trim())
+        .join("\\n");
+      pgnMoveListEl.scrollTop = pgnMoveListEl.scrollHeight;
     }
 
     function appendPgnMove(body, playerSide) {
