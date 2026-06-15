@@ -39,6 +39,13 @@ def test_home_page_has_pgn_text_form() -> None:
     assert 'id="target-player"' in response.text
     assert 'id="target-player-note"' in response.text
     assert 'id="player-side"' in response.text
+    assert 'id="time-control-minutes"' in response.text
+    assert 'id="increment-seconds"' in response.text
+    assert 'id="white-clock"' in response.text
+    assert 'id="black-clock"' in response.text
+    assert "棋局时长 / Time (minutes)" in response.text
+    assert "每步加秒 / Increment (seconds)" in response.text
+    assert "function finishMoveClock" in response.text
     assert 'id="manual-style-panel"' in response.text
     assert 'id="confirm-manual-style"' in response.text
     assert 'id="style-analysis-result"' in response.text

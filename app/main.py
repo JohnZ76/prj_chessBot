@@ -164,7 +164,7 @@ def home() -> str:
     }
     .game-strip {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 10px;
       margin-top: 14px;
     }
@@ -185,6 +185,10 @@ def home() -> str:
       display: block;
       font-size: 18px;
       overflow-wrap: anywhere;
+    }
+    .metric.active-clock {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
     }
     label {
       display: grid;
@@ -321,6 +325,8 @@ def home() -> str:
         </div>
         <div class="game-strip">
           <div class="metric"><span>Turn</span><strong id="turn">White</strong></div>
+          <div class="metric"><span>White time</span><strong id="white-clock">15:00</strong></div>
+          <div class="metric"><span>Black time</span><strong id="black-clock">15:00</strong></div>
           <div class="metric"><span>Player</span><strong id="player-move">-</strong></div>
           <div class="metric"><span>Bot</span><strong id="bot-move">-</strong></div>
         </div>
@@ -332,6 +338,16 @@ def home() -> str:
       </section>
 
       <aside class="controls">
+        <div class="grid">
+          <label title="Set each side's starting clock for a new game, in minutes.">
+            棋局时长 / Time (minutes)
+            <input id="time-control-minutes" type="number" min="1" max="180" step="1" value="15" placeholder="15" title="Set each side's starting clock for a new game, in minutes.">
+          </label>
+          <label title="Seconds added to the mover's clock after each move.">
+            每步加秒 / Increment (seconds)
+            <input id="increment-seconds" type="number" min="0" max="180" step="1" value="0" placeholder="0" title="Seconds added to the mover's clock after each move.">
+          </label>
+        </div>
         <div class="actions">
           <button id="new-game" type="button" class="command" title="重新开始一盘棋。Start a new game from the initial position.">新开局 / New game</button>
           <button id="flip-board" type="button" class="command secondary" title="翻转棋盘视角，不改变当前局面。Flip the board view without changing the position.">翻转棋盘 / Flip board</button>
@@ -441,6 +457,8 @@ def home() -> str:
     const fileLabelsEl = document.querySelector("#file-labels");
     const statusEl = document.querySelector("#status");
     const turnEl = document.querySelector("#turn");
+    const whiteClockEl = document.querySelector("#white-clock");
+    const blackClockEl = document.querySelector("#black-clock");
     const playerMoveEl = document.querySelector("#player-move");
     const botMoveEl = document.querySelector("#bot-move");
     const fenEl = document.querySelector("#fen");
@@ -452,6 +470,8 @@ def home() -> str:
     const manualStylePanelEl = document.querySelector("#manual-style-panel");
     const manualStyleJsonEl = document.querySelector("#manual-style-json");
     const playerSideEl = document.querySelector("#player-side");
+    const timeControlMinutesEl = document.querySelector("#time-control-minutes");
+    const incrementSecondsEl = document.querySelector("#increment-seconds");
     const targetPlayerEl = document.querySelector("#target-player");
     const targetPlayerNoteEl = document.querySelector("#target-player-note");
     const promotionEl = document.querySelector("#promotion");
@@ -469,6 +489,8 @@ def home() -> str:
     let botFeatureMoveCount = 0;
     let moveHistory = [];
     let activeTargetPlayerProfile = null;
+    let clockTimer = null;
+    let clocks = createClockState();
 
     const FEATURE_LABELS = {
       opening_first_move: "开局首着 / Opening first move",
@@ -525,7 +547,9 @@ def home() -> str:
       playMove(move);
     });
 
+    initializeClocksFromControls();
     render();
+    startTurnClock(game.turn);
     loadTargetPlayers();
 
     async function loadTargetPlayers() {
@@ -608,6 +632,8 @@ def home() -> str:
     }
 
     async function resetGame() {
+      stopClock();
+      initializeClocksFromControls();
       game = {
         fen: START_FEN,
         turn: "white",
@@ -626,6 +652,7 @@ def home() -> str:
       statusEl.textContent = "White to move.";
       promotionEl.classList.remove("open");
       render();
+      startTurnClock(game.turn);
       if (playerSideEl.value === "black") {
         isFlipped = true;
         await playBotOpeningMove();
@@ -660,6 +687,7 @@ def home() -> str:
 
       turnEl.textContent = title(game.turn);
       fenEl.textContent = game.fen;
+      renderClocks();
     }
 
     function renderBoardLabels() {
@@ -682,7 +710,7 @@ def home() -> str:
     }
 
     function onSquareClick(square) {
-      if (isBusy || game.isGameOver) {
+      if (isBusy || game.isGameOver || clocks.flagged) {
         return;
       }
 
@@ -935,6 +963,14 @@ def home() -> str:
 
     async function playMove(move) {
       const playerSideBeforeMove = game.turn;
+      const botSideBeforeMove = oppositeSide(playerSideBeforeMove);
+      const clockSnapshot = snapshotClockState();
+      finishMoveClock(playerSideBeforeMove);
+      if (clocks.flagged) {
+        handleClockFlag(clocks.flagged);
+        return;
+      }
+      startTurnClock(botSideBeforeMove);
       isBusy = true;
       promotionEl.classList.remove("open");
       statusEl.textContent = "Validating move and waiting for the bot...";
@@ -966,6 +1002,10 @@ def home() -> str:
         if (!response.ok) {
           throw new Error(body.detail || "Move failed");
         }
+        if (clocks.flagged) {
+          handleClockFlag(clocks.flagged);
+          return;
+        }
 
         game = {
           fen: body.fen,
@@ -979,7 +1019,19 @@ def home() -> str:
         logEl.innerHTML = renderLog(body);
         appendPgnMove(body, playerSideBeforeMove);
         appendBotFeatureLog(body);
+        if (body.bot_san) {
+          finishMoveClock(botSideBeforeMove);
+        } else {
+          pauseClockWithoutElapsed();
+        }
+        if (body.is_game_over || clocks.flagged) {
+          stopClock();
+        } else {
+          startTurnClock(body.turn);
+        }
       } catch (error) {
+        restoreClockState(clockSnapshot);
+        startTurnClock(playerSideBeforeMove);
         statusEl.textContent = "Move was rejected.";
         logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
       } finally {
@@ -989,6 +1041,8 @@ def home() -> str:
     }
 
     async function playBotOpeningMove() {
+      const botSideBeforeMove = game.turn;
+      const clockSnapshot = snapshotClockState();
       isBusy = true;
       statusEl.textContent = "Bot is making the first move...";
       logEl.textContent = "Thinking.";
@@ -1018,6 +1072,10 @@ def home() -> str:
         if (!response.ok) {
           throw new Error(body.detail || "Bot opening move failed");
         }
+        if (clocks.flagged) {
+          handleClockFlag(clocks.flagged);
+          return;
+        }
 
         game = {
           fen: body.fen,
@@ -1031,13 +1089,170 @@ def home() -> str:
         logEl.innerHTML = `<div><strong>Bot:</strong> ${escapeHtml(body.bot_san || "-")} (${escapeHtml(body.bot_move || "-")})</div><div><strong>Next:</strong> ${title(body.turn)} to move.</div>`;
         appendBotOnlyPgnMove(body, "white");
         appendBotFeatureLog({bot_san: body.bot_san, bot_move: body.bot_move, bot_candidates: body.bot_candidates});
+        if (body.bot_san) {
+          finishMoveClock(botSideBeforeMove);
+        } else {
+          pauseClockWithoutElapsed();
+        }
+        if (body.is_game_over || clocks.flagged) {
+          stopClock();
+        } else {
+          startTurnClock(body.turn);
+        }
       } catch (error) {
+        restoreClockState(clockSnapshot);
+        startTurnClock(botSideBeforeMove);
         statusEl.textContent = "Bot opening move failed.";
         logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
       } finally {
         isBusy = false;
         render();
       }
+    }
+
+    function createClockState() {
+      return {
+        whiteMs: 15 * 60 * 1000,
+        blackMs: 15 * 60 * 1000,
+        incrementMs: 0,
+        runningSide: null,
+        lastTickAt: null,
+        flagged: null
+      };
+    }
+
+    function initializeClocksFromControls() {
+      const minutes = clampNumber(Number(timeControlMinutesEl.value), 1, 180, 15);
+      const increment = clampNumber(Number(incrementSecondsEl.value), 0, 180, 0);
+      clocks = {
+        whiteMs: minutes * 60 * 1000,
+        blackMs: minutes * 60 * 1000,
+        incrementMs: increment * 1000,
+        runningSide: null,
+        lastTickAt: null,
+        flagged: null
+      };
+      renderClocks();
+    }
+
+    function snapshotClockState() {
+      return {...clocks};
+    }
+
+    function restoreClockState(snapshot) {
+      clocks = {...snapshot, lastTickAt: Date.now()};
+      renderClocks();
+    }
+
+    function startTurnClock(side) {
+      if (game.isGameOver || clocks.flagged) {
+        stopClock();
+        return;
+      }
+      clocks.runningSide = side;
+      clocks.lastTickAt = Date.now();
+      ensureClockTimer();
+      renderClocks();
+    }
+
+    function stopClock() {
+      if (clocks.runningSide) {
+        applyElapsedToRunningSide();
+      }
+      clocks.runningSide = null;
+      clocks.lastTickAt = null;
+      if (clockTimer) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+      renderClocks();
+    }
+
+    function pauseClockWithoutElapsed() {
+      clocks.runningSide = null;
+      clocks.lastTickAt = null;
+      if (clockTimer) {
+        clearInterval(clockTimer);
+        clockTimer = null;
+      }
+      renderClocks();
+    }
+
+    function ensureClockTimer() {
+      if (clockTimer) {
+        return;
+      }
+      clockTimer = setInterval(() => {
+        const flagBefore = clocks.flagged;
+        applyElapsedToRunningSide();
+        renderClocks();
+        if (!flagBefore && clocks.flagged) {
+          handleClockFlag(clocks.flagged);
+        }
+      }, 250);
+    }
+
+    function finishMoveClock(side) {
+      if (clocks.runningSide === side) {
+        applyElapsedToRunningSide();
+      }
+      if (!clocks.flagged) {
+        const key = `${side}Ms`;
+        clocks[key] += clocks.incrementMs;
+      }
+      clocks.runningSide = null;
+      clocks.lastTickAt = null;
+      renderClocks();
+    }
+
+    function applyElapsedToRunningSide() {
+      if (!clocks.runningSide || clocks.lastTickAt === null || clocks.flagged) {
+        return;
+      }
+      const now = Date.now();
+      const elapsed = Math.max(0, now - clocks.lastTickAt);
+      const key = `${clocks.runningSide}Ms`;
+      clocks[key] = Math.max(0, clocks[key] - elapsed);
+      clocks.lastTickAt = now;
+      if (clocks[key] <= 0) {
+        clocks.flagged = clocks.runningSide;
+      }
+    }
+
+    function handleClockFlag(side) {
+      stopClock();
+      game.isGameOver = true;
+      selected = null;
+      pendingPromotion = null;
+      promotionEl.classList.remove("open");
+      statusEl.textContent = `${title(side)} lost on time.`;
+      logEl.innerHTML = `<strong>${title(side)}</strong> lost on time.`;
+      render();
+    }
+
+    function renderClocks() {
+      whiteClockEl.textContent = formatClock(clocks.whiteMs);
+      blackClockEl.textContent = formatClock(clocks.blackMs);
+      whiteClockEl.parentElement.classList.toggle("active-clock", clocks.runningSide === "white");
+      blackClockEl.parentElement.classList.toggle("active-clock", clocks.runningSide === "black");
+    }
+
+    function formatClock(ms) {
+      const totalSeconds = Math.ceil(Math.max(0, ms) / 1000);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      return `${minutes}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function oppositeSide(side) {
+      return side === "white" ? "black" : "white";
+    }
+
+    function clampNumber(value, min, max, fallback) {
+      if (!Number.isFinite(value)) {
+        return fallback;
+      }
+      return Math.min(max, Math.max(min, value));
     }
 
     function appendBotOnlyPgnMove(body, botSide) {
