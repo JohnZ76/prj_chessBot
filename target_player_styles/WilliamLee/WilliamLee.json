@@ -1,0 +1,208 @@
+{
+  "player_name": "WilliamLee",
+  "combined_profile": {
+    "games": 1,
+    "positions": 51,
+    "feature_schema_version": "1.1",
+    "by_side": {
+      "white": {
+        "games": 0,
+        "opening": {
+          "first_moves": {},
+          "lines": {}
+        },
+        "castling": {
+          "kingside": 0,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 0.0
+        },
+        "tendencies": {
+          "played_moves": 0,
+          "captures": 0,
+          "capture_opportunities": 0,
+          "captures_when_available": 0,
+          "queen_trades": 0,
+          "capture_rate": 0.0,
+          "capture_when_available_rate": 0.0,
+          "queen_trade_rate": 0.0
+        },
+        "features": {
+          "opening_first_move": {
+            "profile_value": 0.0,
+            "weight": 0.35,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "capture_when_available": {
+            "profile_value": 0.0,
+            "weight": 0.8,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "queen_trade": {
+            "profile_value": 0.0,
+            "weight": 0.7,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "castling": {
+            "profile_value": 0.0,
+            "weight": 0.45,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "simplification": {
+            "profile_value": 0.0,
+            "weight": 0.65,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "complexity": {
+            "profile_value": 0.0,
+            "weight": 0.6,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "king_attack": {
+            "profile_value": 0.0,
+            "weight": 0.75,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "piece_activity": {
+            "profile_value": 0.0,
+            "weight": 0.7,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "material_risk": {
+            "profile_value": 0.0,
+            "weight": 0.55,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "center_control": {
+            "profile_value": 0.0,
+            "weight": 0.6,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "checking_move": {
+            "profile_value": 0.0,
+            "weight": 0.5,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "threat_creation": {
+            "profile_value": 0.0,
+            "weight": 0.55,
+            "confidence": 0.0,
+            "samples": 0
+          }
+        }
+      },
+      "black": {
+        "games": 1,
+        "opening": {
+          "first_moves": {
+            "Nf6": 1
+          },
+          "lines": {
+            "d4 Nf6 Bf4 d6": 1
+          }
+        },
+        "castling": {
+          "kingside": 1,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 14.0
+        },
+        "tendencies": {
+          "played_moves": 51,
+          "captures": 9,
+          "capture_opportunities": 42,
+          "captures_when_available": 9,
+          "queen_trades": 0,
+          "capture_rate": 0.17647058823529413,
+          "capture_when_available_rate": 0.21428571428571427,
+          "queen_trade_rate": 0.0
+        },
+        "features": {
+          "opening_first_move": {
+            "profile_value": 1.0,
+            "weight": 0.35,
+            "confidence": 1.0,
+            "samples": 1
+          },
+          "capture_when_available": {
+            "profile_value": 0.21428571428571427,
+            "weight": 0.8,
+            "confidence": 1.0,
+            "samples": 42
+          },
+          "queen_trade": {
+            "profile_value": 0.0,
+            "weight": 0.7,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "castling": {
+            "profile_value": 1.0,
+            "weight": 0.45,
+            "confidence": 1.0,
+            "samples": 1
+          },
+          "simplification": {
+            "profile_value": 0.17647058823529413,
+            "weight": 0.65,
+            "confidence": 0.45,
+            "samples": 9
+          },
+          "complexity": {
+            "profile_value": 0.8235294117647058,
+            "weight": 0.6,
+            "confidence": 1.0,
+            "samples": 51
+          },
+          "king_attack": {
+            "profile_value": 0.1642156862745098,
+            "weight": 0.75,
+            "confidence": 1.0,
+            "samples": 51
+          },
+          "piece_activity": {
+            "profile_value": 0.6460097622466611,
+            "weight": 0.7,
+            "confidence": 1.0,
+            "samples": 51
+          },
+          "material_risk": {
+            "profile_value": 0.058823529411764705,
+            "weight": 0.55,
+            "confidence": 0.15,
+            "samples": 3
+          },
+          "center_control": {
+            "profile_value": 0.7941176470588235,
+            "weight": 0.6,
+            "confidence": 1.0,
+            "samples": 51
+          },
+          "checking_move": {
+            "profile_value": 0.11764705882352941,
+            "weight": 0.5,
+            "confidence": 0.3,
+            "samples": 6
+          },
+          "threat_creation": {
+            "profile_value": 0.4051127242605854,
+            "weight": 0.55,
+            "confidence": 1.0,
+            "samples": 51
+          }
+        }
+      }
+    }
+  }
+}

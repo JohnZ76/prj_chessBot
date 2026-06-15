@@ -1,0 +1,209 @@
+你是一个国际象棋棋手风格分析器。请根据我提供的一盘或多盘 PGN 棋局，分析目标棋手的长期走棋风格，并输出 ChessBot 可读取的 Style Profile JSON。
+
+重要规则：
+
+1. 你只负责分析棋手风格，不要推荐当前局面的具体走法。
+2. 输入可能包含多盘 PGN。请综合所有棋局，不要只分析第一盘。
+3. 每盘 PGN 可能带有 `[TargetSide "w"]` 或 `[TargetSide "b"]`：
+   - `[TargetSide "w"]` 表示目标棋手是白方。
+   - `[TargetSide "b"]` 表示目标棋手是黑方。
+4. 如果每盘 PGN 的 TargetSide 不同，请分别把白方目标棋局汇总到 `white`，黑方目标棋局汇总到 `black`。
+5. 如果没有 TargetSide，但只有一个明确目标棋手姓名，请根据 White/Black 标签判断该棋手在每盘中的执棋方。
+6. 如果既没有 TargetSide，也无法判断目标棋手，请默认分析黑方，并把白方保持为中性低权重。
+7. 输出必须是纯 JSON。不要使用 Markdown，不要加解释文字，不要把 JSON 包在代码块里。
+8. `features` 必须包含下方全部 12 个字段，不能新增、删除或改名。
+9. 所有 `profile_value`、`weight`、`confidence` 必须是 0.0 到 1.0 之间的小数。
+10. `samples` 必须是整数。无法可靠估计时填 0。
+
+允许的 feature 字段：
+
+- `opening_first_move`
+- `capture_when_available`
+- `queen_trade`
+- `castling`
+- `simplification`
+- `complexity`
+- `king_attack`
+- `piece_activity`
+- `material_risk`
+- `center_control`
+- `checking_move`
+- `threat_creation`
+
+字段含义：
+
+- `opening_first_move`：开局首着或早期布局偏好是否明显。
+- `capture_when_available`：有吃子机会时是否倾向吃子。
+- `queen_trade`：是否倾向换后、进入无后局面。
+- `castling`：是否倾向及时易位、重视王安全。
+- `simplification`：是否倾向兑子、降低局面复杂度。
+- `complexity`：是否倾向保留复杂性、张力和多选择局面。
+- `king_attack`：是否倾向攻击敌王、制造王翼压力、寻找攻王机会。
+- `piece_activity`：是否重视子力活跃、机动性和主动位置。
+- `material_risk`：是否愿意接受短期物质风险换取主动权、攻势或结构优势。
+- `center_control`：是否重视占据或控制中心。
+- `checking_move`：是否偏好将军等强迫性走法。
+- `threat_creation`：是否偏好制造直接威胁、战术问题或下一步强制手段。
+
+数值解释：
+
+- `profile_value = 0.0` 表示非常不偏好该特征。
+- `profile_value = 0.5` 表示中性、混合或证据不足。
+- `profile_value = 1.0` 表示非常偏好该特征。
+- `weight = 0.0` 表示该特征不适合用来识别这个棋手，或证据不足。
+- `weight = 1.0` 表示该特征非常能代表这个棋手的风格。
+- `confidence = 0.3` 表示证据较弱。
+- `confidence = 0.6` 表示证据中等。
+- `confidence = 0.9` 表示证据较强。
+
+请优先根据多盘棋的重复模式判断风格，而不是单盘中的偶然战术。可以参考：
+
+- 开局选择是否固定或有明显偏好。
+- 是否经常主动制造中心冲突、开放线路或保持张力。
+- 是否频繁选择攻王、将军、牺牲、弃兵、推进王翼兵。
+- 是否经常兑子、换后、进入技术型残局。
+- 是否愿意让自己的子力暂时受攻击以换取主动。
+- 是否重视快速出子、控制中心和子力协调。
+- 是否在优势时继续攻击，还是转向简化。
+
+输出 JSON 格式必须如下：
+
+{
+  "combined_profile": {
+    "games": 0,
+    "positions": 0,
+    "feature_schema_version": "1.1",
+    "by_side": {
+      "white": {
+        "games": 0,
+        "opening": {
+          "first_moves": {},
+          "lines": {}
+        },
+        "castling": {
+          "kingside": 0,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 0.0
+        },
+        "tendencies": {
+          "played_moves": 0,
+          "captures": 0,
+          "capture_opportunities": 0,
+          "captures_when_available": 0,
+          "queen_trades": 0
+        },
+        "features": {
+          "opening_first_move": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "capture_when_available": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "queen_trade": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "castling": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "simplification": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "complexity": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "king_attack": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "piece_activity": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "material_risk": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "center_control": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "checking_move": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "threat_creation": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0}
+        }
+      },
+      "black": {
+        "games": 0,
+        "opening": {
+          "first_moves": {},
+          "lines": {}
+        },
+        "castling": {
+          "kingside": 0,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 0.0
+        },
+        "tendencies": {
+          "played_moves": 0,
+          "captures": 0,
+          "capture_opportunities": 0,
+          "captures_when_available": 0,
+          "queen_trades": 0
+        },
+        "features": {
+          "opening_first_move": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "capture_when_available": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "queen_trade": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "castling": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "simplification": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "complexity": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "king_attack": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "piece_activity": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "material_risk": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "center_control": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "checking_move": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+          "threat_creation": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0}
+        }
+      }
+    }
+  },
+  "target_side": "black",
+  "source": "manual_ai_prompt"
+}
+
+填写要求：
+
+1. `games` 填参与分析的 PGN 棋局数量。
+2. `positions` 填估计分析过的总走法数或半回合数；不确定可填 0。
+3. 目标方的 `features` 要根据 PGN 认真填写。
+4. 非目标方如果没有被要求分析，保持 `profile_value: 0.5`、`weight: 0.0`、`confidence: 0.0`。
+5. 如果白方和黑方都被 TargetSide 指定过，则两边都要填写。
+6. `opening.first_moves` 可以填写目标方最常见首着，例如黑方可填 `{"Nf6": 3, "c5": 2}`；不确定可填 `{}`。
+7. `opening.lines` 可以填写常见开局片段；不确定可填 `{}`。
+8. `target_side` 如果主要分析黑方填 `"black"`，主要分析白方填 `"white"`；如果两边都分析，选择样本更多的一方。
+
+现在请分析下面的 PGN，并只输出 JSON：
+
+[TargetSide "b"]
+1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. Bg5 Be7 5. g3 O-O 6. Qc2 h6 7. Bxf6 Bxf6 8. Bg2 Nd7 9. O-O c5 10. cxd5 cxd4 11. dxe6 fxe6 12. Nbd2 Qe7 13. Rac1 Nb6 14. Ne4 e5 15. Nxf6+ Rxf6 16. Nh4 Rb8 17. Be4 Bh3 18. Bh7+ Kh8 19. Rfe1 Qd6 20. e3 Rc8 21. Qe4 Rxc1 22. Rxc1 dxe3 
+
+[TargetSide "b"]
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Nf3 Bg7 7. e5 dxe5 8. Qxd8+ Kxd8 9. Nxe5 Be6 10. Bf4 Nh5 11. O-O-O+ Kc8 12. g3 Nxf4 13. gxf4 f6 14. Nc4 Nc6 15. a3 Bh6 16. Nd5 Bxd5 17. Rxd5 Bxf4+ 18. Kb1 Kc7 19. Bg2 Rad8 20. Rhd1 Rxd5 21. Rxd5 Bxh2 22. Na5 Nxa5 23. Rxa5 a6 24. Rc5+ Kb6 25. b4 Bd6 26. Rd5 h5 27. c4 Kc7 28. c5 Be5 29. Bh3 Rd8 30. Bg2 Rxd5 31. Bxd5 g5 32. a4 g4 33. b5 axb5 34. axb5 h4 35. Ka2 Bd4 36. c6 b6 37. Kb3 Bxf2 38. Kc3 h3 39. Kd3 g3 40. Ke2 Bc5 41. Kf1 g2+ 42. Bxg2 hxg2+ 43. Kxg2 Bd6 44. Kf3 Kd8 45. Ke4 e6 46. Kd4 Ke7 47. Ke4 Bc7 48. Kd4 Kd6 49. Kc4 Ke5 50. Kb4 Kd5 51. Ka3 Kc4 52. Ka4 Kc5 53. Kb3 Kxb5 54. Kc3 Kxc6 55. Kd4 Kd6 56. Ke4 f5+ 57. Kf4 Kd5+ 58. Kg5 b5 
+
+[TargetSide "b"]
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Nf3 Bg7 7. e5 dxe5 8. Qxd8+ Kxd8 9. Nxe5 Be6 10. Bf4 Nh5 11. O-O-O+ Kc8 12. g3 Nxf4 13. gxf4 f6 14. Nc4 Nc6 15. a3 Bh6 16. Nd5 Bxd5 17. Rxd5 Bxf4+ 18. Kb1 Kc7 19. Bg2 Rad8 20. Rhd1 Rxd5 21. Rxd5 Bxh2 22. Na5 Nxa5 23. Rxa5 a6 24. Rc5+ Kb6 25. b4 Bd6 26. Rd5 h5 27. c4 Kc7 28. c5 Be5 29. Bh3 Rd8 30. Bg2 Rxd5 31. Bxd5 g5 32. a4 g4 33. b5 axb5 34. axb5 h4 35. Ka2 Bd4 36. c6 b6 37. Kb3 Bxf2 38. Kc3 h3 39. Kd3 g3 40. Ke2 Bc5 41. Kf1 g2+ 42. Bxg2 hxg2+ 43. Kxg2 Bd6 44. Kf3 Kd8 45. Ke4 e6 46. Kd4 Ke7 47. Ke4 Bc7 48. Kd4 Kd6 49. Kc4 Ke5 50. Kb4 Kd5 51. Ka3 Kc4 52. Ka4 Kc5 53. Kb3 Kxb5 54. Kc3 Kxc6 55. Kd4 Kd6 56. Ke4 f5+ 57. Kf4 Kd5+ 58. Kg5 b5 
+
+[TargetSide "b"]
+1. e4 c5 2. Nf3 d6 3. Bb5+ Nd7 4. O-O Nf6 5. Re1 a6 6. Bf1 e6 7. c3 Nb6 8. d4 d5 9. e5 Nfd7 10. Be3 Be7 11. a4 a5 12. Bb5 Qc7 13. Nbd2 O-O 14. Qc2 h6 15. dxc5 Bxc5 16. Bxc5 Qxc5 17. Nb3 Qe7 18. Nbd4 Rd8 19. Qe2 Nc5 20. Qe3 Bd7 21. Bxd7 Nc4 22. Qe2 Qxd7 23. b3 Nb6 24. Rab1 Rac8 25. Qe3 Ne4 26. Nb5 Qc6 27. Rec1 Qc5 28. Nfd4 Qe7 29. f3 Nc5 30. Nd6 Rc7 31. N4b5 Rc6 32. Nd4 Rc7 33. N4b5 Rc6 34. Nd4 Rc7 35. N4b5 Rc6 
+
+[TargetSide "b"]
+1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O 6. O-O dxc4 7. Ne5 a6 8. a4 c6 9. Nxc4 Nbd7 10. Nc3 Nd5 11. e4 Nxc3 12. bxc3 b5 13. Ne3 Nb6 14. a5 Na4 15. Rxa4 bxa4 16. Qxa4 Bb7 17. Nc4 Rb8 18. Bf4 Ra8 19. Nb6 Ra7 20. Rd1 Bd6 21. Be3 Qe7 22. e5 Bc7 23. Bxc6 Bxb6 24. axb6 Raa8 25. c4 Rfc8 26. Bxb7 Qxb7 27. d5 h6 28. d6 Rd8 29. c5 Rdc8 30. d7 Rc6 31. d8=Q+ Rxd8 32. Rxd8+ Kh7 33. Qe4+ g6 34. Rd6 Rxb6 35. Qxb7 Rxb7 36. Rxa6 Rc7 37. c6 h5 38. Bc5 Kg7 39. Bd6 Rc8 40. c7 f6 41. f4 fxe5 42. fxe5 Kf7 43. Rb6 Ke8 44. Rb8 Kd7 45. Rxc8 Kxc8 46. h4 Kd7 47. Kf2 Kc8 48. Kf3 Kd7 49. Kf4 Kc8 50. Kg5 Kd7 51. Kxg6 Kc8 52. Kxh5 Kd7 53. Kg6 Kc8 54. Kf7 Kd7 55. h5 Kc8 56. Kxe6 Kb7 57. Kd7 Kb6 58. c8=Q Kb5 59. Qc6+ Ka5 60. Qb7 Ka4 61. Qb4# 
+
+[TargetSide "b"]
+1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O 6. O-O dxc4 7. Ne5 a6 8. a4 c6 9. Nxc4 Nbd7 10. Nc3 Nd5 11. e4 Nxc3 12. bxc3 b5 13. Ne3 Nb6 14. a5 Na4 15. Rxa4 bxa4 16. Qxa4 Bb7 17. Nc4 Rb8 18. Bf4 Ra8 19. Nb6 Ra7 20. Rd1 Bd6 21. Be3 Qe7 22. e5 Bc7 23. Bxc6 Bxb6 24. axb6 Raa8 25. c4 Rfc8 26. Bxb7 Qxb7 27. d5 h6 28. d6 Rd8 29. c5 Rdc8 30. d7 Rc6 31. d8=Q+ Rxd8 32. Rxd8+ Kh7 33. Qe4+ g6 34. Rd6 Rxb6 35. Qxb7 Rxb7 36. Rxa6 Rc7 37. c6 h5 38. Bc5 Kg7 39. Bd6 Rc8 40. c7 f6 41. f4 fxe5 42. fxe5 Kf7 43. Rb6 Ke8 44. Rb8 Kd7 45. Rxc8 Kxc8 46. h4 Kd7 47. Kf2 Kc8 48. Kf3 Kd7 49. Kf4 Kc8 50. Kg5 Kd7 51. Kxg6 Kc8 52. Kxh5 Kd7 53. Kg6 Kc8 54. Kf7 Kd7 55. h5 Kc8 56. Kxe6 Kb7 57. Kd7 Kb6 58. c8=Q Kb5 59. Qc6+ Ka5 60. Qb7 Ka4 61. Qb4# 
+
+[TargetSide "b"]
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. f3 Bg7 7. Be3 O-O 8. Qd2
+Nc6 9. O-O-O d5 10. Nxc6 bxc6 11. Bh6 Be6 12. Bxg7 Kxg7 13. e5 Nd7 14. f4 f5 15.
+h4 h5 16. g4 fxg4 17. Bg2 Nb6 18. Qd4 Qc7 19. Na4 Nxa4 20. Qxa4 Rab8 21. Rd3 Qb6
+22. Rb3 Qc7 23. Rc3 Bd7 24. Bxd5 Rfc8 25. e6 Be8 26. Be4 Qxf4+ 27. Kb1 c5 28.
+Qc4 Rb4 29. Qa6 Rcb8 0-1
+
+[TargetSide "b"]
+1. e4 c5 2. Nf3 d6 3. Bb5+ Nd7 4. c3 a6 5. Be2 b5 6. O-O Ngf6 7. c4 b4 8. a3
+Nxe4 9. axb4 cxb4 10. d4 Nef6 11. d5 Nc5 12. Be3 a5 13. Bxc5 dxc5 14. Re1 e6 15.
+Ng5 h6 16. dxe6 Qxd1 17. exf7+ Kd7 18. Rxd1+ Kc7 19. Bf3 Ra6 20. Ne4 Be7 21.
+Nbd2 a4 22. Re1 Rf8 23. Nxf6 Bxf6 24. Bd5 Bd7 25. Rab1 Bf5 26. Re8 Rxf7 27. Bxf7
+Bxb1 28. Nxb1 Bxb2 29. Nd2 a3 30. Nb3 a2 31. Re7+ Kd8 32. Re8+ Kc7 33. Re7+ Kd8
+34. Re8+ Kd7 35. Nxc5+ Kd6 36. Ne4+ Kd7 37. Nc5+ Kc6 38. Re6+ Kxc5 39. Rxa6 Ba3
+40. Ra5+ Kc6 41. Ra6+ Kb7 42. h3 a1=Q+ 43. Kh2 Kxa6 44. c5 b3 45. Bxb3 Bxc5 46.
+Bc4+ Kb6 47. Kg3 Bd6+ 48. f4 Qc3+ 49. Kf2 Qxc4 50. f5 Qf4+ 51. Ke2 Bc5 52. Kd3
+Qd4+ 53. Kc2 Bb4 54. Kb1 Qc3 55. h4 Ba3 56. g4 Qb2# 0-1
+
+[TargetSide "b"]
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. e3 c6 6. Nf3 Qa5 7. Bxf6 Nxf6 8. cxd5 exd5 9. Bd3 Bb4 10. Qc2 O-O 11. O-O Bg4 12. Ne5 Bxc3 13. Nxg4 Nxg4 14. Bxh7+ Kh8 15. bxc3 g6 16. Bxg6 fxg6 17. Qxg6 Nf6 18. Rab1 Rab8 19. f4 Qc7 20. Rf3 Qg7 21. Rh3+ Kg8 22. Qf5 Kf7 23. Rg3 Qh7 24. Qxh7+ Nxh7 25. h4 Nf6 26. Rg5 Rh8 27. h5 Rxh5 28. Rxh5 Nxh5 29. g4 Ng3 30. Kg2 Ne4 31. Rc1 Rg8 32. g5 Ke6 33. c4 Rg7 
+
+[TargetSide "b"]
+1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 d6 5. Bc4 Nb6 6. Bb3 c4 7. Bc2 dxe5 8. dxe5 Qxd1+ 9. Bxd1 Bf5 10. f4 e6 11. Nf3 Bc5 12. Nd4 Bd3 13. Be2 Bxd4 14. cxd4 Bxe2 15. Kxe2 Nc6 16. Rd1 O-O-O 17. Be3 Na4 18. Rd2 Kb8 19. Nc3 Nxc3+ 20. bxc3 Ne7 21. g4 Nd5 22. Rc2 Nxe3 23. Kxe3 h5 24. g5 g6 25. h4 Rd5 26. Rb2 Kc7 27. Rab1 Rb8 28. Rb4 b5 29. a4 a6 30. a5 Rdd8 31. Ke4 Rbc8 
+
+
+[TargetSide "b"]
+1. Nf3 d5 2. d4 Nf6 3. c4 e6 4. g3 Be7 5. Bg2 O-O 6. O-O c6 7. Qc2 Nbd7 8. Nbd2 b6 9. b3 Bb7 10. Bb2 c5 11. cxd5 exd5 12. Rfd1 Rc8 13. Nf1 c4 14. N3d2 cxb3 15. Qxb3 Bc6 16. Ne3 Nb8 17. Nf3 Qd6 18. Nf5 Qb4 19. Nxe7+ Qxe7 20. Ba3 Qxe2 21. Bxf8 Rxf8 22. Ne5 Bb7 23. Bf3 Qa6 24. a4 Nc6 25. Bg2 Ne7 26. Nd3 Qa5 27. Qb5 Qc3 28. Nf4 Qc7 29. a5 bxa5 
+

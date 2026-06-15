@@ -555,7 +555,7 @@ def home() -> str:
     async function loadTargetPlayers() {
       try {
         const response = await fetch("/style-profile/target-players");
-        const body = await response.json();
+        const body = await parseJsonResponse(response);
         if (!response.ok) {
           throw new Error(body.detail || "Loading target players failed");
         }
@@ -600,7 +600,7 @@ def home() -> str:
         const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}/active`, {
           method: "POST"
         });
-        const body = await response.json();
+        const body = await parseJsonResponse(response);
         if (!response.ok) {
           throw new Error(body.detail || "Activating target player failed");
         }
@@ -667,11 +667,9 @@ def home() -> str:
 
       for (const square of squares) {
         const button = document.createElement("button");
-        const file = FILES.indexOf(square[0]);
-        const rank = Number(square[1]);
         const piece = pieces[square];
         button.type = "button";
-        button.className = `square ${(file + rank) % 2 === 0 ? "dark" : "light"}`;
+        button.className = `square ${squareColor(square)}`;
         button.dataset.square = square;
         button.disabled = isBusy;
         button.textContent = piece ? PIECES[piece] : "";
@@ -707,6 +705,12 @@ def home() -> str:
         }
       }
       return squares;
+    }
+
+    function squareColor(square) {
+      const file = FILES.indexOf(square[0]);
+      const rank = Number(square[1]);
+      return (file + rank) % 2 === 0 ? "light" : "dark";
     }
 
     function onSquareClick(square) {
@@ -1400,6 +1404,21 @@ def home() -> str:
         "'": "&#039;"
       }[char]));
     }
+
+    async function parseJsonResponse(response) {
+      const text = await response.text();
+      if (!text) {
+        return {};
+      }
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        if (!response.ok) {
+          return {detail: text};
+        }
+        throw new Error(`Expected JSON response but received: ${text.slice(0, 120)}`);
+      }
+    }
   </script>
 </body>
 </html>
@@ -1661,7 +1680,7 @@ def target_player_styles_page() -> str:
     async function loadPlayers() {
       try {
         const response = await fetch("/style-profile/target-players");
-        const body = await response.json();
+        const body = await parseJsonResponse(response);
         if (!response.ok) {
           throw new Error(body.detail || "Loading target players failed");
         }
@@ -1691,7 +1710,7 @@ def target_player_styles_page() -> str:
         return;
       }
       const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}`);
-      const body = await response.json();
+      const body = await parseJsonResponse(response);
       if (!response.ok) {
         showError(body.detail || "Loading player failed");
         return;
@@ -1711,7 +1730,7 @@ def target_player_styles_page() -> str:
       const response = await fetch(`/style-profile/target-players/${encodeURIComponent(playerName)}/active`, {
         method: "POST"
       });
-      const body = await response.json();
+      const body = await parseJsonResponse(response);
       if (!response.ok) {
         showError(body.detail || "Activation failed");
         return;
@@ -1728,7 +1747,7 @@ def target_player_styles_page() -> str:
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({profile_text: profileText})
       });
-      const body = await response.json();
+      const body = await parseJsonResponse(response);
       if (!response.ok) {
         showError(body.detail || "Saving failed");
         return;
@@ -1755,7 +1774,7 @@ def target_player_styles_page() -> str:
           pgn_text: aiPgnEl.value
         })
       });
-      const body = await response.json();
+      const body = await parseJsonResponse(response);
       if (!response.ok) {
         showError(body.detail || "AI analysis failed");
         return;
@@ -1802,6 +1821,21 @@ def target_player_styles_page() -> str:
     function showError(message) {
       resultEl.classList.add("error");
       resultEl.textContent = message;
+    }
+
+    async function parseJsonResponse(response) {
+      const text = await response.text();
+      if (!text) {
+        return {};
+      }
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        if (!response.ok) {
+          return {detail: text};
+        }
+        throw new Error(`Expected JSON response but received: ${text.slice(0, 120)}`);
+      }
     }
   </script>
 </body>

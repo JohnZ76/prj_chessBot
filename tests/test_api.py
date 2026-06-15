@@ -25,6 +25,8 @@ def test_home_page_has_pgn_text_form() -> None:
     assert 'id="rank-labels"' in response.text
     assert 'id="file-labels"' in response.text
     assert "function renderBoardLabels" in response.text
+    assert "function squareColor(square)" in response.text
+    assert '(file + rank) % 2 === 0 ? "light" : "dark"' in response.text
     assert 'name="pgn_text"' in response.text
     assert 'name="style_side"' not in response.text
     assert "<textarea" in response.text
@@ -470,6 +472,30 @@ def test_target_player_style_apis_can_list_read_and_activate(monkeypatch, tmp_pa
     active_payload = json.loads(active_path.read_text(encoding="utf-8"))
     assert active_payload["target_player"] == "AidanBatyrbekov"
     assert active_payload["auto_select_side"] is True
+
+
+def test_target_player_style_list_skips_invalid_profiles(monkeypatch, tmp_path) -> None:
+    from app.services import target_player_styles
+
+    target_root = tmp_path / "target_player_styles"
+    valid_dir = target_root / "AidanBatyrbekov"
+    invalid_dir = target_root / "BrokenPlayer"
+    valid_dir.mkdir(parents=True)
+    invalid_dir.mkdir(parents=True)
+    (valid_dir / "AidanBatyrbekov.json").write_text(
+        json.dumps({"combined_profile": _style_profile_payload_with_features()}),
+        encoding="utf-8",
+    )
+    (invalid_dir / "BrokenPlayer.json").write_text(
+        '{"combined_profile": ',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", target_root)
+
+    response = client.get("/style-profile/target-players")
+
+    assert response.status_code == 200
+    assert [player["name"] for player in response.json()["players"]] == ["AidanBatyrbekov"]
 
 
 def test_save_target_player_style_rejects_non_letter_name(monkeypatch, tmp_path) -> None:

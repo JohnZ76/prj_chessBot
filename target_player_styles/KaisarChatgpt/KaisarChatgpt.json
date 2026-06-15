@@ -1,0 +1,223 @@
+{
+"combined_profile": {
+"games": 18,
+"positions": 779,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 8,
+"opening": {
+"first_moves": {
+"d4": 4,
+"e4": 4
+},
+"lines": {
+"d4 Nc3 e4 Bd3 Nf3 O-O": 1,
+"e4 Nc3 g3 exd5 Bg2 bxc3": 2,
+"e4 Nc3 g3 Bg2 Nge2 O-O": 2,
+"d4 c4 Nf3 e3 Bd3 O-O": 1,
+"d4 g3 Bg2 Nf3 Bg5 O-O": 1,
+"d4 c4 Nf3 g3 Bg2 Nbd2": 1
+}
+},
+"castling": {
+"kingside": 8,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 13.0
+},
+"tendencies": {
+"played_moves": 304,
+"captures": 74,
+"capture_opportunities": 252,
+"captures_when_available": 74,
+"queen_trades": 2
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.52,
+"weight": 0.28,
+"confidence": 0.62,
+"samples": 8
+},
+"capture_when_available": {
+"profile_value": 0.36,
+"weight": 0.45,
+"confidence": 0.76,
+"samples": 252
+},
+"queen_trade": {
+"profile_value": 0.32,
+"weight": 0.5,
+"confidence": 0.68,
+"samples": 8
+},
+"castling": {
+"profile_value": 0.96,
+"weight": 0.9,
+"confidence": 0.86,
+"samples": 8
+},
+"simplification": {
+"profile_value": 0.45,
+"weight": 0.48,
+"confidence": 0.7,
+"samples": 74
+},
+"complexity": {
+"profile_value": 0.78,
+"weight": 0.78,
+"confidence": 0.78,
+"samples": 304
+},
+"king_attack": {
+"profile_value": 0.9,
+"weight": 0.9,
+"confidence": 0.82,
+"samples": 37
+},
+"piece_activity": {
+"profile_value": 0.78,
+"weight": 0.76,
+"confidence": 0.8,
+"samples": 304
+},
+"material_risk": {
+"profile_value": 0.72,
+"weight": 0.72,
+"confidence": 0.74,
+"samples": 304
+},
+"center_control": {
+"profile_value": 0.72,
+"weight": 0.68,
+"confidence": 0.76,
+"samples": 304
+},
+"checking_move": {
+"profile_value": 0.88,
+"weight": 0.86,
+"confidence": 0.82,
+"samples": 37
+},
+"threat_creation": {
+"profile_value": 0.86,
+"weight": 0.84,
+"confidence": 0.82,
+"samples": 304
+}
+}
+},
+"black": {
+"games": 10,
+"opening": {
+"first_moves": {
+"c5": 3,
+"c6": 5,
+"Nf6": 1,
+"d5": 1
+},
+"lines": {
+"c5 e6 d5 exd5 Nf6 Be6": 1,
+"c6 d5 cxd5 Nc6 Nf6 Bg4": 1,
+"c6 d5 cxd5 Nc6 Qb6 Nf6": 1,
+"c6 d5 Bf5 h5 Bxd3 e6": 1,
+"c6 d5 cxd5 Nc6 Nf6 Bf5": 1,
+"Nf6 e6 Bb4 b6 Bb7 Bxc3": 1,
+"c6 d5 dxe4 Nf6 exf6 Bd6": 1,
+"d5 e6 dxe4 Nc6 Be7 Nf6": 1,
+"c5 d6 Bd7 Nxd7 Ngf6 g6": 1,
+"c5 Nf6 g6 Bg7 d5 e6": 1
+}
+},
+"castling": {
+"kingside": 8,
+"queenside": 1,
+"uncastled": 1,
+"average_castle_ply": 19.11
+},
+"tendencies": {
+"played_moves": 475,
+"captures": 99,
+"capture_opportunities": 355,
+"captures_when_available": 99,
+"queen_trades": 9
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.68,
+"weight": 0.56,
+"confidence": 0.7,
+"samples": 10
+},
+"capture_when_available": {
+"profile_value": 0.34,
+"weight": 0.46,
+"confidence": 0.8,
+"samples": 355
+},
+"queen_trade": {
+"profile_value": 0.72,
+"weight": 0.72,
+"confidence": 0.76,
+"samples": 10
+},
+"castling": {
+"profile_value": 0.82,
+"weight": 0.78,
+"confidence": 0.8,
+"samples": 10
+},
+"simplification": {
+"profile_value": 0.62,
+"weight": 0.62,
+"confidence": 0.76,
+"samples": 99
+},
+"complexity": {
+"profile_value": 0.68,
+"weight": 0.7,
+"confidence": 0.8,
+"samples": 475
+},
+"king_attack": {
+"profile_value": 0.68,
+"weight": 0.68,
+"confidence": 0.76,
+"samples": 21
+},
+"piece_activity": {
+"profile_value": 0.76,
+"weight": 0.76,
+"confidence": 0.82,
+"samples": 475
+},
+"material_risk": {
+"profile_value": 0.55,
+"weight": 0.56,
+"confidence": 0.72,
+"samples": 475
+},
+"center_control": {
+"profile_value": 0.66,
+"weight": 0.68,
+"confidence": 0.8,
+"samples": 475
+},
+"checking_move": {
+"profile_value": 0.58,
+"weight": 0.58,
+"confidence": 0.72,
+"samples": 21
+},
+"threat_creation": {
+"profile_value": 0.7,
+"weight": 0.7,
+"confidence": 0.78,
+"samples": 475
+}
+}
+}
+}
+}
+}

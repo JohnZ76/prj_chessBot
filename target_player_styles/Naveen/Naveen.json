@@ -1,0 +1,88 @@
+{
+"combined_profile": {
+"games": 5,
+"positions": 382,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 0,
+"opening": {
+"first_moves": {},
+"lines": {}
+},
+"castling": {
+"kingside": 0,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 0.0
+},
+"tendencies": {
+"played_moves": 0,
+"captures": 0,
+"capture_opportunities": 0,
+"captures_when_available": 0,
+"queen_trades": 0
+},
+"features": {
+"opening_first_move": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"capture_when_available": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"queen_trade": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"castling": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"simplification": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"complexity": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"king_attack": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"piece_activity": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"material_risk": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"center_control": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"checking_move": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0},
+"threat_creation": {"profile_value": 0.5, "weight": 0.0, "confidence": 0.0, "samples": 0}
+}
+},
+"black": {
+"games": 5,
+"opening": {
+"first_moves": {
+"f5": 3,
+"c5": 2
+},
+"lines": {
+"1.d4 f5": 3,
+"1.e4 c5": 2,
+"Dutch Defense setup with ...f5, ...g6, ...Bg7": 2,
+"Sicilian Defense with ...c5 and active piece play": 2,
+"Alapin Sicilian with early queen exchange": 1
+}
+},
+"castling": {
+"kingside": 3,
+"queenside": 0,
+"uncastled": 2,
+"average_castle_ply": 18.7
+},
+"tendencies": {
+"played_moves": 189,
+"captures": 57,
+"capture_opportunities": 0,
+"captures_when_available": 0,
+"queen_trades": 2
+},
+"features": {
+"opening_first_move": {"profile_value": 0.82, "weight": 0.72, "confidence": 0.78, "samples": 5},
+"capture_when_available": {"profile_value": 0.66, "weight": 0.42, "confidence": 0.55, "samples": 57},
+"queen_trade": {"profile_value": 0.46, "weight": 0.34, "confidence": 0.48, "samples": 2},
+"castling": {"profile_value": 0.58, "weight": 0.44, "confidence": 0.62, "samples": 5},
+"simplification": {"profile_value": 0.56, "weight": 0.46, "confidence": 0.58, "samples": 18},
+"complexity": {"profile_value": 0.72, "weight": 0.68, "confidence": 0.72, "samples": 5},
+"king_attack": {"profile_value": 0.57, "weight": 0.45, "confidence": 0.55, "samples": 12},
+"piece_activity": {"profile_value": 0.75, "weight": 0.70, "confidence": 0.74, "samples": 35},
+"material_risk": {"profile_value": 0.76, "weight": 0.66, "confidence": 0.70, "samples": 14},
+"center_control": {"profile_value": 0.67, "weight": 0.58, "confidence": 0.68, "samples": 22},
+"checking_move": {"profile_value": 0.48, "weight": 0.32, "confidence": 0.50, "samples": 7},
+"threat_creation": {"profile_value": 0.71, "weight": 0.64, "confidence": 0.68, "samples": 24}
+}
+}
+}
+},
+"target_side": "black",
+"source": "manual_ai_prompt"
+}

@@ -1,0 +1,214 @@
+{
+  "player_name": "Samuel",
+  "source_file": "E:\\Backup\\ZHANG\\aus_living\\Education\\Samuel\\Chess\\对手\\Samuel as black.txt",
+  "analysis_mode": "target_side_only_black",
+  "combined_profile": {
+    "games": 11,
+    "positions": 471,
+    "feature_schema_version": "1.1",
+    "by_side": {
+      "white": {
+        "games": 0,
+        "opening": {
+          "first_moves": {},
+          "lines": {}
+        },
+        "castling": {
+          "kingside": 0,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 0.0
+        },
+        "tendencies": {
+          "played_moves": 0,
+          "captures": 0,
+          "capture_opportunities": 0,
+          "captures_when_available": 0,
+          "queen_trades": 0,
+          "capture_rate": 0.0,
+          "capture_when_available_rate": 0.0,
+          "queen_trade_rate": 0.0
+        },
+        "features": {
+          "opening_first_move": {
+            "profile_value": 0.0,
+            "weight": 0.35,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "capture_when_available": {
+            "profile_value": 0.0,
+            "weight": 0.8,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "queen_trade": {
+            "profile_value": 0.0,
+            "weight": 0.7,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "castling": {
+            "profile_value": 0.0,
+            "weight": 0.45,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "simplification": {
+            "profile_value": 0.0,
+            "weight": 0.65,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "complexity": {
+            "profile_value": 0.0,
+            "weight": 0.6,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "king_attack": {
+            "profile_value": 0.0,
+            "weight": 0.75,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "piece_activity": {
+            "profile_value": 0.0,
+            "weight": 0.7,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "material_risk": {
+            "profile_value": 0.0,
+            "weight": 0.55,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "center_control": {
+            "profile_value": 0.0,
+            "weight": 0.6,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "checking_move": {
+            "profile_value": 0.0,
+            "weight": 0.5,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "threat_creation": {
+            "profile_value": 0.0,
+            "weight": 0.55,
+            "confidence": 0.0,
+            "samples": 0
+          }
+        }
+      },
+      "black": {
+        "games": 11,
+        "opening": {
+          "first_moves": {
+            "c5": 6,
+            "d5": 5
+          },
+          "lines": {
+            "e4 c5 Nf3 d6": 5,
+            "d4 d5 c4 e6": 4,
+            "e4 c5 c3 Nf6": 1,
+            "Nf3 d5 d4 Nf6": 1
+          }
+        },
+        "castling": {
+          "kingside": 7,
+          "queenside": 1,
+          "uncastled": 3,
+          "average_castle_ply": 16.5
+        },
+        "tendencies": {
+          "played_moves": 471,
+          "captures": 97,
+          "capture_opportunities": 311,
+          "captures_when_available": 97,
+          "queen_trades": 2,
+          "capture_rate": 0.2059447983014862,
+          "capture_when_available_rate": 0.31189710610932475,
+          "queen_trade_rate": 0.004246284501061571
+        },
+        "features": {
+          "opening_first_move": {
+            "profile_value": 1.0,
+            "weight": 0.35,
+            "confidence": 1.0,
+            "samples": 11
+          },
+          "capture_when_available": {
+            "profile_value": 0.31189710610932475,
+            "weight": 0.8,
+            "confidence": 1.0,
+            "samples": 311
+          },
+          "queen_trade": {
+            "profile_value": 0.004246284501061571,
+            "weight": 0.7,
+            "confidence": 0.1,
+            "samples": 2
+          },
+          "castling": {
+            "profile_value": 0.7272727272727273,
+            "weight": 0.45,
+            "confidence": 1.0,
+            "samples": 11
+          },
+          "simplification": {
+            "profile_value": 0.2059447983014862,
+            "weight": 0.65,
+            "confidence": 1.0,
+            "samples": 97
+          },
+          "complexity": {
+            "profile_value": 0.7940552016985138,
+            "weight": 0.6,
+            "confidence": 1.0,
+            "samples": 471
+          },
+          "king_attack": {
+            "profile_value": 0.10429936305732485,
+            "weight": 0.75,
+            "confidence": 1.0,
+            "samples": 471
+          },
+          "piece_activity": {
+            "profile_value": 0.5940746664318922,
+            "weight": 0.7,
+            "confidence": 1.0,
+            "samples": 471
+          },
+          "material_risk": {
+            "profile_value": 0.06581740976645435,
+            "weight": 0.55,
+            "confidence": 1.0,
+            "samples": 31
+          },
+          "center_control": {
+            "profile_value": 0.5663481953290871,
+            "weight": 0.6,
+            "confidence": 1.0,
+            "samples": 471
+          },
+          "checking_move": {
+            "profile_value": 0.040339702760084924,
+            "weight": 0.5,
+            "confidence": 0.95,
+            "samples": 19
+          },
+          "threat_creation": {
+            "profile_value": 0.34918701474460856,
+            "weight": 0.55,
+            "confidence": 1.0,
+            "samples": 471
+          }
+        }
+      }
+    }
+  }
+}

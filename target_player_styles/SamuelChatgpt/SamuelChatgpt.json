@@ -1,0 +1,242 @@
+{
+"combined_profile": {
+"games": 11,
+"positions": 944,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 0,
+"opening": {
+"first_moves": {},
+"lines": {}
+},
+"castling": {
+"kingside": 0,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 0.0
+},
+"tendencies": {
+"played_moves": 0,
+"captures": 0,
+"capture_opportunities": 0,
+"captures_when_available": 0,
+"queen_trades": 0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"capture_when_available": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"queen_trade": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"castling": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"simplification": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"complexity": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"king_attack": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"piece_activity": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"material_risk": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"center_control": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"checking_move": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"threat_creation": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+}
+}
+},
+"black": {
+"games": 11,
+"opening": {
+"first_moves": {
+"c5": 6,
+"d5": 5
+},
+"lines": {
+"1.e4 c5": 6,
+"1.d4 d5": 5,
+"Sicilian Defense with ...d6, ...Nf6, ...g6, ...Bg7": 3,
+"Sicilian with ...Nd7, ...a6, ...b5 counterplay": 2,
+"Queen's Gambit Declined with ...d5, ...e6, ...Nf6, ...Be7, ...O-O": 3,
+"Queen's Gambit structure with ...dxc4, ...a6, ...c6, ...b5": 2,
+"Alapin Sicilian with early queen trade and queenside castling": 1
+}
+},
+"castling": {
+"kingside": 7,
+"queenside": 1,
+"uncastled": 3,
+"average_castle_ply": 16.5
+},
+"tendencies": {
+"played_moves": 471,
+"captures": 97,
+"capture_opportunities": 0,
+"captures_when_available": 0,
+"queen_trades": 7
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.68,
+"weight": 0.62,
+"confidence": 0.82,
+"samples": 11
+},
+"capture_when_available": {
+"profile_value": 0.64,
+"weight": 0.45,
+"confidence": 0.55,
+"samples": 97
+},
+"queen_trade": {
+"profile_value": 0.68,
+"weight": 0.6,
+"confidence": 0.7,
+"samples": 7
+},
+"castling": {
+"profile_value": 0.7,
+"weight": 0.58,
+"confidence": 0.75,
+"samples": 11
+},
+"simplification": {
+"profile_value": 0.71,
+"weight": 0.65,
+"confidence": 0.78,
+"samples": 45
+},
+"complexity": {
+"profile_value": 0.61,
+"weight": 0.52,
+"confidence": 0.65,
+"samples": 35
+},
+"king_attack": {
+"profile_value": 0.6,
+"weight": 0.5,
+"confidence": 0.65,
+"samples": 25
+},
+"piece_activity": {
+"profile_value": 0.76,
+"weight": 0.74,
+"confidence": 0.82,
+"samples": 70
+},
+"material_risk": {
+"profile_value": 0.62,
+"weight": 0.52,
+"confidence": 0.66,
+"samples": 28
+},
+"center_control": {
+"profile_value": 0.76,
+"weight": 0.72,
+"confidence": 0.84,
+"samples": 85
+},
+"checking_move": {
+"profile_value": 0.57,
+"weight": 0.43,
+"confidence": 0.6,
+"samples": 19
+},
+"threat_creation": {
+"profile_value": 0.72,
+"weight": 0.69,
+"confidence": 0.78,
+"samples": 50
+}
+}
+}
+}
+},
+"feature_preferences": {
+"opening_first_move": 0.68,
+"capture_when_available": 0.64,
+"queen_trade": 0.68,
+"castling": 0.7,
+"simplification": 0.71,
+"complexity": 0.61,
+"king_attack": 0.6,
+"piece_activity": 0.76,
+"material_risk": 0.62,
+"center_control": 0.76,
+"checking_move": 0.57,
+"threat_creation": 0.72
+},
+"feature_weights": {
+"opening_first_move": 0.62,
+"capture_when_available": 0.45,
+"queen_trade": 0.6,
+"castling": 0.58,
+"simplification": 0.65,
+"complexity": 0.52,
+"king_attack": 0.5,
+"piece_activity": 0.74,
+"material_risk": 0.52,
+"center_control": 0.72,
+"checking_move": 0.43,
+"threat_creation": 0.69
+},
+"target_side": "black",
+"source": "manual_ai_prompt",
+"notes": {
+"duplicate_handling": "The input contains repeated PGN entries; games and positions are counted by provided PGN entries, while style values emphasize repeated patterns rather than treating a single duplicated tactic as independent evidence.",
+"estimation_method": "Capture opportunities and captures when available were not engine-verified, so those counters are left at 0 while the capture-related feature is estimated from observed captures and tactical choices."
+}
+}

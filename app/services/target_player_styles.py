@@ -53,7 +53,10 @@ def list_target_player_styles(
         profile_path = player_dir / f"{player_dir.name}.json"
         if not profile_path.is_file():
             continue
-        players.append(load_target_player_style(player_dir.name, root=root))
+        try:
+            players.append(load_target_player_style(player_dir.name, root=root))
+        except (ValueError, json.JSONDecodeError):
+            continue
     return tuple(players)
 
 
