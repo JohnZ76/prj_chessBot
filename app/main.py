@@ -1121,6 +1121,7 @@ def home() -> str:
         logEl.innerHTML = renderLog(body);
         appendPgnMove(body, playerSideBeforeMove);
         appendBotFeatureLog(body);
+        recordHumanMoveAnalysis(body);
         recordBestReplies(body);
         if (body.bot_san) {
           finishMoveClock(botSideBeforeMove);
@@ -1475,6 +1476,27 @@ def home() -> str:
         return;
       }
       bestReplyHistory.push(body.opponent_best_replies);
+    }
+
+    function recordHumanMoveAnalysis(body) {
+      if (!body.player_move_analysis || bestReplyHistory.length === 0) {
+        return;
+      }
+
+      const record = bestReplyHistory[bestReplyHistory.length - 1];
+      if (record.human_move) {
+        return;
+      }
+
+      const analysis = body.player_move_analysis;
+      const matchingCandidate = (record.candidates || []).find((candidate) => candidate.move === analysis.move);
+      record.human_move_number = analysis.move_number;
+      record.human_move = analysis.move;
+      record.human_san = analysis.san;
+      record.human_score_cp = analysis.score_cp;
+      record.human_mate_in = analysis.mate_in;
+      record.human_pv = analysis.pv || [];
+      record.human_rank = matchingCandidate ? matchingCandidate.rank : null;
     }
 
     function featureLabel(name) {

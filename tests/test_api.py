@@ -1,6 +1,7 @@
 import json
 
 import chess
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -8,6 +9,28 @@ from app.services.stockfish_engine import CandidateMove, StockfishEngine
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def fake_analyze_move(monkeypatch) -> None:
+    def fake(
+        self: StockfishEngine,
+        board: chess.Board,
+        move: chess.Move,
+        *,
+        time_limit: float,
+        depth: int,
+    ) -> CandidateMove:
+        return CandidateMove(
+            rank=1,
+            move=move,
+            san=board.san(move),
+            score_cp=20,
+            mate_in=None,
+            pv=(move,),
+        )
+
+    monkeypatch.setattr(StockfishEngine, "analyze_move", fake)
 
 
 def test_health() -> None:
@@ -131,6 +154,13 @@ def test_save_game_writes_best_reply_sidecar_file(monkeypatch, tmp_path) -> None
                     "bot_san": "e5",
                     "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
                     "side_to_move": "white",
+                    "human_move_number": 2,
+                    "human_move": "g1f3",
+                    "human_san": "Nf3",
+                    "human_score_cp": 34,
+                    "human_mate_in": None,
+                    "human_pv": ["g1f3", "b8c6"],
+                    "human_rank": 1,
                     "candidates": [
                         {
                             "rank": 1,
@@ -150,8 +180,12 @@ def test_save_game_writes_best_reply_sidecar_file(monkeypatch, tmp_path) -> None
     body = response.json()
     assert body["best_replies_path"].endswith("_best_replies.txt")
     sidecar_text = (tmp_path / body["best_replies_path"]).read_text(encoding="utf-8")
-    assert "After bot move 1: e5 (e7e5)" in sidecar_text
+    assert "Human move 2: Nf3 (g1f3)" in sidecar_text
+    assert "FEN (before human move): rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" in sidecar_text
     assert "Opponent to move: White" in sidecar_text
+    assert "Human move engine score: +34 cp" in sidecar_text
+    assert "Actual move rank: 1" in sidecar_text
+    assert "Engine best replies:" in sidecar_text
     assert "1. Nf3 (g1f3) score +34 cp pv g1f3 b8c6" in sidecar_text
 
 
@@ -764,6 +798,10 @@ def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypa
     assert body["turn"] == "white"
     assert body["player_move"] == "e2e4"
     assert body["player_san"] == "e4"
+    assert body["player_move_analysis"]["move_number"] == 1
+    assert body["player_move_analysis"]["move"] == "e2e4"
+    assert body["player_move_analysis"]["san"] == "e4"
+    assert body["player_move_analysis"]["score_cp"] == 20
     assert body["bot_move"] == "e7e5"
     assert body["bot_san"] == "e5"
     assert body["is_game_over"] is False

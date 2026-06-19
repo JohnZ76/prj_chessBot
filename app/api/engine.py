@@ -148,7 +148,23 @@ class BestReplyRecord(BaseModel):
     bot_san: str
     fen: str
     side_to_move: Literal["white", "black"]
+    human_move_number: int | None = Field(default=None, ge=1)
+    human_move: str | None = None
+    human_san: str | None = None
+    human_score_cp: int | None = None
+    human_mate_in: int | None = None
+    human_pv: list[str] = Field(default_factory=list)
+    human_rank: int | None = Field(default=None, ge=1)
     candidates: list[CandidateMoveResponse] = Field(default_factory=list)
+
+
+class PlayerMoveAnalysisResponse(BaseModel):
+    move_number: int = Field(ge=1)
+    move: str
+    san: str
+    score_cp: int | None = None
+    mate_in: int | None = None
+    pv: list[str] = Field(default_factory=list)
 
 
 class FeatureScoreResponse(BaseModel):
@@ -200,6 +216,7 @@ class GameStateResponse(BaseModel):
 class PlayTurnFromPgnResponse(GameStateResponse):
     player_move: str
     player_san: str
+    player_move_analysis: PlayerMoveAnalysisResponse | None = None
     bot_move: str | None = None
     bot_san: str | None = None
     bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
@@ -455,6 +472,36 @@ def _best_reply_record(
     )
 
 
+def _player_move_analysis(
+    board: chess.Board,
+    move: chess.Move,
+    *,
+    time_limit: float | None,
+    depth: int | None,
+) -> PlayerMoveAnalysisResponse:
+    engine = StockfishEngine(settings.stockfish_path)
+    try:
+        analysis = engine.analyze_move(
+            board,
+            move,
+            time_limit=time_limit or settings.stockfish_time_limit,
+            depth=depth or settings.stockfish_depth,
+        )
+    except StockfishUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return PlayerMoveAnalysisResponse(
+        move_number=board.fullmove_number,
+        move=analysis.move.uci(),
+        san=analysis.san,
+        score_cp=analysis.score_cp,
+        mate_in=analysis.mate_in,
+        pv=[move.uci() for move in analysis.pv],
+    )
+
+
 def _format_best_reply_history(records: list[BestReplyRecord]) -> str:
     lines = [
         "ChessBot opponent best replies",
@@ -463,26 +510,53 @@ def _format_best_reply_history(records: list[BestReplyRecord]) -> str:
     ]
 
     for record in records:
+        human_move_number = record.human_move_number or record.bot_move_number
+        human_san = record.human_san or "not played before save"
+        human_move = record.human_move or "-"
         lines.extend(
             [
-                f"After bot move {record.bot_move_number}: {record.bot_san} ({record.bot_move})",
-                f"FEN: {record.fen}",
+                f"Human move {human_move_number}: {human_san} ({human_move})",
+                f"FEN (before human move): {record.fen}",
                 f"Opponent to move: {record.side_to_move.title()}",
             ]
         )
+        if record.human_move is None:
+            lines.extend(
+                [
+                    "Human move engine score: not played before save",
+                    "Actual move rank: not played before save",
+                    "",
+                    "Engine best replies:",
+                ]
+            )
+        else:
+            lines.extend(
+                [
+                    f"Human move engine score: {_format_score(record.human_score_cp, record.human_mate_in)}",
+                    f"Actual move rank: {record.human_rank if record.human_rank is not None else 'outside top 3'}",
+                    "",
+                    "Engine best replies:",
+                ]
+            )
         if not record.candidates:
             lines.append("No candidate replies were recorded.")
         for candidate in record.candidates:
-            score = "-"
-            if candidate.mate_in is not None:
-                score = f"mate {candidate.mate_in}"
-            elif candidate.score_cp is not None:
-                score = f"{candidate.score_cp:+d} cp"
             pv = " ".join(candidate.pv) if candidate.pv else "-"
-            lines.append(f"{candidate.rank}. {candidate.san} ({candidate.move}) score {score} pv {pv}")
+            lines.append(
+                f"{candidate.rank}. {candidate.san} ({candidate.move}) "
+                f"score {_format_score(candidate.score_cp, candidate.mate_in)} pv {pv}"
+            )
         lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_score(score_cp: int | None, mate_in: int | None) -> str:
+    if mate_in is not None:
+        return f"mate {mate_in}"
+    if score_cp is not None:
+        return f"{score_cp:+d} cp"
+    return "-"
 
 
 def _score_style_move(
@@ -668,6 +742,12 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
     if player_move not in board.legal_moves:
         raise HTTPException(status_code=422, detail=f"Illegal move: {request.player_move}")
 
+    player_move_analysis = _player_move_analysis(
+        board,
+        player_move,
+        time_limit=request.time_limit,
+        depth=request.depth,
+    )
     player_san = board.san(player_move)
     board.push(player_move)
 
@@ -719,6 +799,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
         status=state.status,
         player_move=player_move.uci(),
         player_san=player_san,
+        player_move_analysis=player_move_analysis,
         bot_move=bot_move_uci,
         bot_san=bot_san,
         bot_candidates=bot_candidates,

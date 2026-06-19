@@ -91,3 +91,40 @@ class StockfishEngine:
             )
 
         return tuple(sorted(candidates, key=lambda candidate: candidate.rank))
+
+    def analyze_move(
+        self,
+        board: chess.Board,
+        move: chess.Move,
+        *,
+        time_limit: float,
+        depth: int,
+    ) -> CandidateMove:
+        if not self.is_available():
+            raise StockfishUnavailableError(
+                "Stockfish is not available. Set STOCKFISH_PATH to the engine executable."
+            )
+        if move not in board.legal_moves:
+            raise ValueError(f"Illegal candidate move: {move.uci()}")
+
+        limit = chess.engine.Limit(time=time_limit, depth=depth)
+
+        try:
+            with chess.engine.SimpleEngine.popen_uci(str(self.executable_path)) as engine:
+                info = engine.analyse(board, limit, root_moves=[move])
+        except (FileNotFoundError, PermissionError, chess.engine.EngineError) as exc:
+            raise StockfishUnavailableError(f"Could not start Stockfish: {exc}") from exc
+
+        pv = tuple(info.get("pv", (move,)))
+        if not pv:
+            pv = (move,)
+        score = info.get("score")
+        pov_score = score.pov(board.turn) if score is not None else None
+        return CandidateMove(
+            move=move,
+            san=board.san(move),
+            score_cp=pov_score.score() if pov_score is not None else None,
+            mate_in=pov_score.mate() if pov_score is not None else None,
+            pv=pv,
+            rank=1,
+        )
