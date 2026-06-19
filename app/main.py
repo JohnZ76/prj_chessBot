@@ -840,6 +840,8 @@ def home() -> str:
       }
 
       saveGameButton.disabled = true;
+      applyElapsedToRunningSide();
+      renderClocks();
       const finalStatus = statusEl.textContent;
       const result = currentGameResult(finalStatus);
       statusEl.textContent = "Saving game...";
@@ -854,12 +856,20 @@ def home() -> str:
             is_game_over: game.isGameOver || Boolean(clocks.flagged),
             result: result,
             final_status: finalStatus,
+            time_control_minutes: Math.round(clampNumber(Number(timeControlMinutesEl.value), 1, 180, 15)),
+            increment_seconds: Math.round(clampNumber(Number(incrementSecondsEl.value), 0, 180, 0)),
+            white_remaining_seconds: clockSeconds(clocks.whiteMs),
+            black_remaining_seconds: clockSeconds(clocks.blackMs),
             best_reply_history: bestReplyHistory
           })
         });
         const body = await parseJsonResponse(response);
         if (!response.ok) {
           throw new Error(body.detail || "Saving game failed");
+        }
+        if (body.pgn_text) {
+          pgnMoveListEl.value = body.pgn_text;
+          pgnMoveListEl.scrollTop = 0;
         }
         statusEl.textContent = "Game saved.";
         logEl.innerHTML = `棋局已保存。<br>Game saved.<br><strong>${escapeHtml(body.saved_path)}</strong>`;
@@ -1336,6 +1346,10 @@ def home() -> str:
       const minutes = Math.floor(totalSeconds / 60);
       const seconds = totalSeconds % 60;
       return `${minutes}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function clockSeconds(ms) {
+      return Math.ceil(Math.max(0, ms) / 1000);
     }
 
     function oppositeSide(side) {

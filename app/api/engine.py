@@ -115,6 +115,10 @@ class SaveGameRequest(BaseModel):
     is_game_over: bool = False
     result: str = "*"
     final_status: str = ""
+    time_control_minutes: int | None = Field(default=None, ge=1, le=180)
+    increment_seconds: int | None = Field(default=None, ge=0, le=180)
+    white_remaining_seconds: int | None = Field(default=None, ge=0)
+    black_remaining_seconds: int | None = Field(default=None, ge=0)
     best_reply_history: list["BestReplyRecord"] = Field(default_factory=list)
 
 
@@ -214,6 +218,7 @@ class BotTurnFromPgnResponse(GameStateResponse):
 class SaveGameResponse(BaseModel):
     saved_path: str
     result: str
+    pgn_text: str
     best_replies_path: str | None = None
 
 
@@ -363,7 +368,7 @@ def _pgn_headers(request: SaveGameRequest, saved_at: datetime, result: str) -> l
         white = f"Bot_{target_player}"
         black = "Human"
 
-    return [
+    headers = [
         '[Event "ChessBot game"]',
         '[Site "?"]',
         f'[Date "{saved_at:%Y.%m.%d}"]',
@@ -373,11 +378,34 @@ def _pgn_headers(request: SaveGameRequest, saved_at: datetime, result: str) -> l
         f'[TargetSide "{"b" if request.player_side == "white" else "w"}"]',
         f'[Result "{result}"]',
     ]
+    if request.time_control_minutes is not None:
+        initial_seconds = request.time_control_minutes * 60
+        increment_seconds = request.increment_seconds or 0
+        headers.extend(
+            [
+                f'[TimeControl "{initial_seconds}+{increment_seconds}"]',
+                f'[InitialTimeMinutes "{request.time_control_minutes}"]',
+                f'[IncrementSeconds "{increment_seconds}"]',
+            ]
+        )
+    if request.white_remaining_seconds is not None:
+        headers.append(f'[WhiteRemainingTime "{_format_clock_seconds(request.white_remaining_seconds)}"]')
+    if request.black_remaining_seconds is not None:
+        headers.append(f'[BlackRemainingTime "{_format_clock_seconds(request.black_remaining_seconds)}"]')
+    return headers
 
 
 def _moves_text_with_result(moves_text: str, result: str) -> str:
     moves_text = re.sub(r"\s+(1-0|0-1|1/2-1/2|\*)\s*$", "", moves_text.strip())
     return f"{moves_text} {result}"
+
+
+def _format_clock_seconds(total_seconds: int) -> str:
+    total_seconds = max(0, total_seconds)
+    hours = total_seconds // 3600
+    minutes = (total_seconds % 3600) // 60
+    seconds = total_seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
 def _to_candidate_response(candidate) -> CandidateMoveResponse:
@@ -766,7 +794,8 @@ def save_game(request: SaveGameRequest) -> SaveGameResponse:
     if request.final_status:
         pgn_lines.append(f'[Termination "{request.final_status.strip()}"]')
     pgn_lines.extend(["", moves_text, ""])
-    save_path.write_text("\n".join(pgn_lines), encoding="utf-8")
+    pgn_text = "\n".join(pgn_lines)
+    save_path.write_text(pgn_text, encoding="utf-8")
 
     best_replies_path: Path | None = None
     if request.best_reply_history:
@@ -779,6 +808,7 @@ def save_game(request: SaveGameRequest) -> SaveGameResponse:
     return SaveGameResponse(
         saved_path=str(save_path),
         result=result,
+        pgn_text=pgn_text,
         best_replies_path=str(best_replies_path) if best_replies_path is not None else None,
     )
 

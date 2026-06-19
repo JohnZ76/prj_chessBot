@@ -89,6 +89,10 @@ def test_save_game_writes_pgn_file(monkeypatch, tmp_path) -> None:
             "is_game_over": True,
             "result": "1-0",
             "final_status": "Checkmate: White wins",
+            "time_control_minutes": 15,
+            "increment_seconds": 5,
+            "white_remaining_seconds": 734,
+            "black_remaining_seconds": 608,
         },
     )
 
@@ -97,10 +101,16 @@ def test_save_game_writes_pgn_file(monkeypatch, tmp_path) -> None:
     saved_path = tmp_path / body["saved_path"]
     assert saved_path.exists()
     saved_text = saved_path.read_text(encoding="utf-8")
+    assert body["pgn_text"] == saved_text
     assert '[White "Human"]' in saved_text
     assert '[Black "Bot_AidanBatyrbekov"]' in saved_text
     assert '[TargetSide "b"]' in saved_text
     assert '[Result "1-0"]' in saved_text
+    assert '[TimeControl "900+5"]' in saved_text
+    assert '[InitialTimeMinutes "15"]' in saved_text
+    assert '[IncrementSeconds "5"]' in saved_text
+    assert '[WhiteRemainingTime "00:12:14"]' in saved_text
+    assert '[BlackRemainingTime "00:10:08"]' in saved_text
     assert "1. d4 d5 2. e3 e6 1-0" in saved_text
     assert body["best_replies_path"] is None
 
