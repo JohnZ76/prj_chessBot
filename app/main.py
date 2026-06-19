@@ -225,6 +225,17 @@ def home() -> str:
       min-height: 130px;
       white-space: pre;
     }
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .label-row button.command {
+      min-height: 34px;
+      padding: 0 14px;
+      white-space: nowrap;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -331,10 +342,13 @@ def home() -> str:
           <div class="metric"><span>Bot</span><strong id="bot-move">-</strong></div>
         </div>
         <div id="fen" class="position"></div>
-        <label title="只读区域。这里按照 PGN 格式记录当前棋局，每一行显示一个完整回合：白方一步和黑方一步。Read-only. This records the current game in PGN format, with one full move per line: White move and Black move.">
-          棋局步骤 / PGN move list
+        <div class="pgn-move-panel" title="只读区域。这里按照 PGN 格式记录当前棋局，每一行显示一个完整回合：白方一步和黑方一步。Read-only. This records the current game in PGN format, with one full move per line: White move and Black move.">
+          <div class="label-row">
+            <label for="pgn-move-list">棋局步骤 / PGN move list</label>
+            <button id="save-game" type="button" class="command secondary" title="保存当前棋局 PGN。Save the current game PGN.">保存棋局 / Save game</button>
+          </div>
           <textarea id="pgn-move-list" class="move-list-output" readonly aria-readonly="true" placeholder="棋局步骤会显示在这里。PGN moves appear here."></textarea>
-        </label>
+        </div>
       </section>
 
       <aside class="controls">
@@ -472,9 +486,13 @@ def home() -> str:
     const playerSideEl = document.querySelector("#player-side");
     const timeControlMinutesEl = document.querySelector("#time-control-minutes");
     const incrementSecondsEl = document.querySelector("#increment-seconds");
+    const engineWeightEl = document.querySelector("#engine-weight");
+    const styleWeightEl = document.querySelector("#style-weight");
+    const randomWeightEl = document.querySelector("#random-weight");
     const targetPlayerEl = document.querySelector("#target-player");
     const targetPlayerNoteEl = document.querySelector("#target-player-note");
     const promotionEl = document.querySelector("#promotion");
+    const saveGameButton = document.querySelector("#save-game");
 
     let game = {
       fen: START_FEN,
@@ -488,6 +506,7 @@ def home() -> str:
     let isFlipped = false;
     let botFeatureMoveCount = 0;
     let moveHistory = [];
+    let bestReplyHistory = [];
     let activeTargetPlayerProfile = null;
     let clockTimer = null;
     let clocks = createClockState();
@@ -520,8 +539,10 @@ def home() -> str:
     };
 
     document.querySelector("#new-game").addEventListener("click", resetGame);
+    saveGameButton.addEventListener("click", saveGame);
     document.querySelector("#analyze-style").addEventListener("click", analyzeStyleProfile);
     document.querySelector("#confirm-manual-style").addEventListener("click", confirmManualStyle);
+    styleWeightEl.addEventListener("input", syncEngineWeightFromStyle);
     styleToolEl.addEventListener("change", () => {
       manualStylePanelEl.style.display = styleToolEl.value === "manual" ? "grid" : "none";
     });
@@ -647,6 +668,7 @@ def home() -> str:
       botFeatureMoveCount = 0;
       botFeatureLogEl.value = "";
       moveHistory = [];
+      bestReplyHistory = [];
       pgnMoveListEl.value = "";
       logEl.textContent = "Select a white piece, then choose a destination square.";
       statusEl.textContent = "White to move.";
@@ -802,6 +824,72 @@ def home() -> str:
       styleAnalysisResultEl.value = formatCombinedProfileResult(body.combined_profile, body.saved_profile_path);
       statusEl.textContent = "Manual style profile saved.";
       logEl.innerHTML = `手动风格特征已保存，之后 Bot 会从本地文件读取它。<br>Manual style features saved. Later bot moves will read it from local file.<br><strong>${escapeHtml(body.saved_profile_path)}</strong>`;
+    }
+
+    async function saveGame() {
+      if (moveHistory.length === 0) {
+        logEl.innerHTML = `<span class="error">没有可保存的走棋记录。No moves to save.</span>`;
+        return;
+      }
+
+      if (!game.isGameOver && !clocks.flagged) {
+        const shouldSave = window.confirm("棋局尚未结束，是否仍然保存？\\nThe game is not over. Save anyway?");
+        if (!shouldSave) {
+          return;
+        }
+      }
+
+      saveGameButton.disabled = true;
+      const finalStatus = statusEl.textContent;
+      const result = currentGameResult(finalStatus);
+      statusEl.textContent = "Saving game...";
+      try {
+        const response = await fetch("/engine/games/save", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            moves_text: pgnMoveListEl.value,
+            player_side: playerSideEl.value,
+            target_player_name: targetPlayerEl.value || "Unknown",
+            is_game_over: game.isGameOver || Boolean(clocks.flagged),
+            result: result,
+            final_status: finalStatus,
+            best_reply_history: bestReplyHistory
+          })
+        });
+        const body = await parseJsonResponse(response);
+        if (!response.ok) {
+          throw new Error(body.detail || "Saving game failed");
+        }
+        statusEl.textContent = "Game saved.";
+        logEl.innerHTML = `棋局已保存。<br>Game saved.<br><strong>${escapeHtml(body.saved_path)}</strong>`;
+      } catch (error) {
+        statusEl.textContent = "Saving game failed.";
+        logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
+      } finally {
+        saveGameButton.disabled = false;
+      }
+    }
+
+    function currentGameResult(statusText = statusEl.textContent) {
+      if (clocks.flagged === "white") {
+        return "0-1";
+      }
+      if (clocks.flagged === "black") {
+        return "1-0";
+      }
+
+      const normalizedStatus = statusText.toLowerCase();
+      if (normalizedStatus.includes("white wins")) {
+        return "1-0";
+      }
+      if (normalizedStatus.includes("black wins")) {
+        return "0-1";
+      }
+      if (normalizedStatus.includes("draw") || normalizedStatus.includes("stalemate")) {
+        return "1/2-1/2";
+      }
+      return "*";
     }
 
     async function saveActiveStyleProfile(profileText) {
@@ -1023,6 +1111,7 @@ def home() -> str:
         logEl.innerHTML = renderLog(body);
         appendPgnMove(body, playerSideBeforeMove);
         appendBotFeatureLog(body);
+        recordBestReplies(body);
         if (body.bot_san) {
           finishMoveClock(botSideBeforeMove);
         } else {
@@ -1093,6 +1182,7 @@ def home() -> str:
         logEl.innerHTML = `<div><strong>Bot:</strong> ${escapeHtml(body.bot_san || "-")} (${escapeHtml(body.bot_move || "-")})</div><div><strong>Next:</strong> ${title(body.turn)} to move.</div>`;
         appendBotOnlyPgnMove(body, "white");
         appendBotFeatureLog({bot_san: body.bot_san, bot_move: body.bot_move, bot_candidates: body.bot_candidates});
+        recordBestReplies(body);
         if (body.bot_san) {
           finishMoveClock(botSideBeforeMove);
         } else {
@@ -1259,6 +1349,24 @@ def home() -> str:
       return Math.min(max, Math.max(min, value));
     }
 
+    function formatWeightInput(value) {
+      return String(Math.round(value * 100) / 100);
+    }
+
+    function syncEngineWeightFromStyle() {
+      if (styleWeightEl.value === "") {
+        return;
+      }
+
+      const randomWeight = clampNumber(Number(randomWeightEl.value), 0, 1, 0);
+      const maxStyleWeight = Math.max(0, 1 - randomWeight);
+      const styleWeight = clampNumber(Number(styleWeightEl.value), 0, maxStyleWeight, 0);
+      const engineWeight = Math.max(0, 1 - styleWeight - randomWeight);
+
+      styleWeightEl.value = formatWeightInput(styleWeight);
+      engineWeightEl.value = formatWeightInput(engineWeight);
+    }
+
     function appendBotOnlyPgnMove(body, botSide) {
       if (botSide === "white") {
         moveHistory.push({white: body.bot_san || "", black: ""});
@@ -1346,6 +1454,13 @@ def home() -> str:
 
       botFeatureLogEl.value = lines.join("\\n").trimEnd();
       botFeatureLogEl.scrollTop = 0;
+    }
+
+    function recordBestReplies(body) {
+      if (!body.opponent_best_replies || !body.opponent_best_replies.candidates) {
+        return;
+      }
+      bestReplyHistory.push(body.opponent_best_replies);
     }
 
     function featureLabel(name) {

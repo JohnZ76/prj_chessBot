@@ -48,10 +48,13 @@ def test_home_page_has_pgn_text_form() -> None:
     assert "棋局时长 / Time (minutes)" in response.text
     assert "每步加秒 / Increment (seconds)" in response.text
     assert "function finishMoveClock" in response.text
+    assert "function syncEngineWeightFromStyle" in response.text
+    assert 'styleWeightEl.addEventListener("input", syncEngineWeightFromStyle)' in response.text
     assert 'id="manual-style-panel"' in response.text
     assert 'id="confirm-manual-style"' in response.text
     assert 'id="style-analysis-result"' in response.text
     assert 'id="pgn-move-list"' in response.text
+    assert 'id="save-game"' in response.text
     assert "风格分析 / Analyze style" in response.text
     assert "无AI / No AI" in response.text
     assert "Gemini" in response.text
@@ -65,11 +68,122 @@ def test_home_page_has_pgn_text_form() -> None:
     assert '"正在分析 PGN 风格特征...\nAnalyzing PGN style features..."' not in response.text
     assert "readonly" in response.text
     assert "Current bot move feature fields" in response.text
+    assert "棋局尚未结束，是否仍然保存？" in response.text
+    assert "/engine/games/save" in response.text
     assert "Bot feature fields" in response.text
     assert "Opening first move" in response.text
     assert "Candidate value" in response.text
     assert "/style-profile/target-players" in response.text
     assert "设定目标棋手风格 / Target player style setup" in response.text
+
+
+def test_save_game_writes_pgn_file(monkeypatch, tmp_path) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    response = client.post(
+        "/engine/games/save",
+        json={
+            "moves_text": "1. d4 d5 2. e3 e6",
+            "player_side": "white",
+            "target_player_name": "AidanBatyrbekov",
+            "is_game_over": True,
+            "result": "1-0",
+            "final_status": "Checkmate: White wins",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    saved_path = tmp_path / body["saved_path"]
+    assert saved_path.exists()
+    saved_text = saved_path.read_text(encoding="utf-8")
+    assert '[White "Human"]' in saved_text
+    assert '[Black "Bot_AidanBatyrbekov"]' in saved_text
+    assert '[TargetSide "b"]' in saved_text
+    assert '[Result "1-0"]' in saved_text
+    assert "1. d4 d5 2. e3 e6 1-0" in saved_text
+    assert body["best_replies_path"] is None
+
+
+def test_save_game_writes_best_reply_sidecar_file(monkeypatch, tmp_path) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    response = client.post(
+        "/engine/games/save",
+        json={
+            "moves_text": "1. e4 e5",
+            "player_side": "white",
+            "target_player_name": "AidanBatyrbekov",
+            "best_reply_history": [
+                {
+                    "bot_move_number": 1,
+                    "bot_move": "e7e5",
+                    "bot_san": "e5",
+                    "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+                    "side_to_move": "white",
+                    "candidates": [
+                        {
+                            "rank": 1,
+                            "move": "g1f3",
+                            "san": "Nf3",
+                            "score_cp": 34,
+                            "mate_in": None,
+                            "pv": ["g1f3", "b8c6"],
+                        }
+                    ],
+                }
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["best_replies_path"].endswith("_best_replies.txt")
+    sidecar_text = (tmp_path / body["best_replies_path"]).read_text(encoding="utf-8")
+    assert "After bot move 1: e5 (e7e5)" in sidecar_text
+    assert "Opponent to move: White" in sidecar_text
+    assert "1. Nf3 (g1f3) score +34 cp pv g1f3 b8c6" in sidecar_text
+
+
+def test_save_game_sets_white_target_side_when_bot_is_white(monkeypatch, tmp_path) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    response = client.post(
+        "/engine/games/save",
+        json={
+            "moves_text": "1. d4 d5",
+            "player_side": "black",
+            "target_player_name": "AidanBatyrbekov",
+        },
+    )
+
+    assert response.status_code == 200
+    saved_text = (tmp_path / response.json()["saved_path"]).read_text(encoding="utf-8")
+    assert '[White "Bot_AidanBatyrbekov"]' in saved_text
+    assert '[Black "Human"]' in saved_text
+    assert '[TargetSide "w"]' in saved_text
+
+
+def test_save_game_derives_result_from_final_status(monkeypatch, tmp_path) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    response = client.post(
+        "/engine/games/save",
+        json={
+            "moves_text": "1. d4 Nf6 2. c4 Qb6# *",
+            "player_side": "white",
+            "target_player_name": "Naveen",
+            "is_game_over": True,
+            "result": "*",
+            "final_status": "Checkmate: Black wins",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["result"] == "0-1"
+    saved_text = (tmp_path / response.json()["saved_path"]).read_text(encoding="utf-8")
+    assert '[Result "0-1"]' in saved_text
+    assert "1. d4 Nf6 2. c4 Qb6# 0-1" in saved_text
 
 
 def test_target_player_styles_page_has_editor_and_ai_controls() -> None:
@@ -589,6 +703,18 @@ def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypa
         depth: int,
         count: int,
     ) -> tuple[CandidateMove, ...]:
+        if count == 3:
+            assert board.turn == chess.WHITE
+            return (
+                CandidateMove(
+                    rank=1,
+                    move=chess.Move.from_uci("g1f3"),
+                    san="Nf3",
+                    score_cp=20,
+                    mate_in=None,
+                    pv=(chess.Move.from_uci("g1f3"),),
+                ),
+            )
         assert board.peek() == chess.Move.from_uci("e2e4")
         assert board.turn == chess.BLACK
         return (
@@ -631,6 +757,8 @@ def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypa
     assert body["bot_move"] == "e7e5"
     assert body["bot_san"] == "e5"
     assert body["is_game_over"] is False
+    assert body["opponent_best_replies"]["side_to_move"] == "white"
+    assert body["opponent_best_replies"]["candidates"][0]["move"] == "g1f3"
     assert "g1f3" in body["legal_moves"]
 
 
@@ -645,6 +773,17 @@ def test_play_turn_from_pgn_can_use_precomputed_style_profile(monkeypatch) -> No
         depth: int,
         count: int,
     ) -> tuple[CandidateMove, ...]:
+        if count == 3:
+            return (
+                CandidateMove(
+                    rank=1,
+                    move=chess.Move.from_uci("g1f3"),
+                    san="Nf3",
+                    score_cp=20,
+                    mate_in=None,
+                    pv=(chess.Move.from_uci("g1f3"),),
+                ),
+            )
         return (
             CandidateMove(
                 rank=1,
@@ -686,6 +825,17 @@ def test_play_turn_from_pgn_uses_active_style_profile_file(monkeypatch) -> None:
         depth: int,
         count: int,
     ) -> tuple[CandidateMove, ...]:
+        if count == 3:
+            return (
+                CandidateMove(
+                    rank=1,
+                    move=chess.Move.from_uci("g1f3"),
+                    san="Nf3",
+                    score_cp=20,
+                    mate_in=None,
+                    pv=(chess.Move.from_uci("g1f3"),),
+                ),
+            )
         return (
             CandidateMove(
                 rank=1,
@@ -729,6 +879,18 @@ def test_play_turn_from_pgn_auto_selects_active_target_profile_side(monkeypatch)
         depth: int,
         count: int,
     ) -> tuple[CandidateMove, ...]:
+        if count == 3:
+            assert board.turn == chess.WHITE
+            return (
+                CandidateMove(
+                    rank=1,
+                    move=chess.Move.from_uci("g1f3"),
+                    san="Nf3",
+                    score_cp=20,
+                    mate_in=None,
+                    pv=(chess.Move.from_uci("g1f3"),),
+                ),
+            )
         assert board.turn == chess.BLACK
         return (
             CandidateMove(
@@ -777,6 +939,18 @@ def test_bot_turn_from_pgn_returns_first_bot_move(monkeypatch) -> None:
         depth: int,
         count: int,
     ) -> tuple[CandidateMove, ...]:
+        if count == 3:
+            assert board.turn == chess.BLACK
+            return (
+                CandidateMove(
+                    rank=1,
+                    move=chess.Move.from_uci("e7e5"),
+                    san="e5",
+                    score_cp=20,
+                    mate_in=None,
+                    pv=(chess.Move.from_uci("e7e5"),),
+                ),
+            )
         assert board.turn == chess.WHITE
         return (
             CandidateMove(
