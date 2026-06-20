@@ -1,12 +1,12 @@
 # ChessBot Project Progress
 
-Last updated: 2026-06-14
+Last updated: 2026-06-20
 
 This document is the working progress record for future development. It should be read before planning or implementing later versions so the project state, version goals, and design decisions remain clear.
 
 ## Current Status
 
-Version 1.0 MVP is complete and locally runnable. Version 1.1 expanded rule-based style features. Version 1.2 added AI-assisted Style Profile v2 generation. Version 1.3 is now defined as the multi-PGN analysis milestone, using the existing importer and style analysis flow to aggregate style evidence across multiple PGN games.
+Version 1.0 MVP is complete and locally runnable. Version 1.1 expanded the rule-based style feature system. Version 1.2 is now finalized as the AI-assisted style profile milestone: AI reads PGN evidence before the game, enriches the source player's Style Profile v2, and the bot still plays through Stockfish candidates plus deterministic style scoring.
 
 Verification history:
 
@@ -16,8 +16,7 @@ Verification history:
 - Stockfish availability check returned `True`.
 - FastAPI backend, PGN import, style analysis, style move selection, and web board are present.
 - Version 1.1 feature schema, candidate feature analyzer, style scorer, selector integration, API explanation fields, web feature display, and tests are present.
-- Version 1.2 AI-assisted profile APIs and provider fallback behavior are present.
-- Version 1.3 is a documentation-level milestone designation for the existing multi-game PGN import and aggregate style analysis behavior; no code changes were made for this version definition.
+- Version 1.2 final behavior is present: AI-assisted profile APIs, OpenAI/Gemini/mock providers, fallback behavior, active profile saving, and web UI controls.
 
 Known non-blocking issue:
 
@@ -209,29 +208,25 @@ Completion notes:
 
 ## Version 1.2: AI-Assisted Style Profile v2
 
-Status: complete.
+Status: complete; this is the final Version 1.2 shape.
 
 Purpose:
 
-Version 1.2 adds AI analysis of the source player's PGN to produce a richer Style Profile v2. AI improves the source style profile, not directly playing moves in this version.
+Version 1.2 adds AI as a pre-game style analyst. It reads the source PGN and the Version 1.1 rule-based profile, then produces a richer Style Profile v2 for move selection. AI improves the profile; it does not directly play moves.
 
 Key design decision:
 
-AI should act as a pre-game style analyst, not as the real-time move generator.
+AI is allowed to interpret style, adjust feature preferences and feature weights, summarize plans and avoidances, and prepare an active profile. Stockfish remains the source of legal and tactically sound candidate moves during the game.
 
-Pre-game flow:
+Final 1.2 flow:
 
 ```text
 PGN source games
-  -> Existing rule-based profile from Version 1.1
-  -> AI style analysis
+  -> Version 1.1 rule-based feature profile
+  -> AI style analysis using controlled feature schema
   -> Style Profile v2
-```
-
-In-game flow remains:
-
-```text
-Current board
+  -> active style profile
+  -> Current board
   -> Stockfish candidates
   -> CandidateFeatureAnalyzer
   -> StyleScorer using Style Profile v2
@@ -239,50 +234,16 @@ Current board
   -> Bot move
 ```
 
-AI input:
+Final 1.2 improvements:
 
-- PGN source sample or selected representative games.
-- Rule-based profile from Version 1.1.
-- Optional metadata such as side to imitate, sample size, and desired style strength.
-
-AI output should be structured JSON, not free-form prose only.
-
-Expected Style Profile v2 fields:
-
-```json
-{
-  "style_summary": "Short natural-language description of the source style.",
-  "feature_preferences": {
-    "capture_when_available": 0.68,
-    "queen_trade": 0.22,
-    "simplification": 0.30,
-    "complexity": 0.78,
-    "king_attack": 0.74,
-    "piece_activity": 0.81,
-    "pawn_sacrifice": 0.45
-  },
-  "feature_weights": {
-    "capture_when_available": 0.6,
-    "queen_trade": 0.8,
-    "simplification": 0.9,
-    "complexity": 1.0,
-    "king_attack": 1.0,
-    "piece_activity": 0.8,
-    "pawn_sacrifice": 0.5
-  },
-  "preferred_plans": [
-    "early central expansion",
-    "kingside pressure after castling"
-  ],
-  "avoidances": [
-    "early queen trades while attacking"
-  ]
-}
-```
-
-Important requirement:
-
-Style Profile v2 and `CandidateFeatureAnalyzer` must use the same feature schema. AI may help set `feature_preferences` and `feature_weights`, but the schema should be controlled by the application.
+- Structured Style Profile v2 output with `style_summary`, `feature_preferences`, `feature_weights`, `preferred_plans`, and `avoidances`.
+- Shared Version 1.1 feature schema remains controlled by the application; AI cannot invent new feature keys.
+- `POST /style-profile/from-pgn/ai` generates rule-based, AI-assisted, and combined profiles from PGN.
+- `POST /style-profile/active` saves a generated or manually supplied active profile for later move selection.
+- Provider support includes `mock`, `openai`, and `gemini`.
+- If OpenAI or Gemini is missing, unavailable, timed out, or out of quota, the system falls back to the mock provider and reports warnings.
+- The web page can select No AI, OpenAI, Gemini, or Manual analysis, then display and save the resulting profile.
+- The in-game bot can reuse a precomputed active profile instead of re-analyzing PGN on every move.
 
 Why AI should not play directly in Version 1.2:
 
@@ -290,26 +251,7 @@ Why AI should not play directly in Version 1.2:
 - Keep latency and API cost low.
 - Keep behavior testable and comparable with Version 1.1.
 - Preserve Stockfish as the source of tactical soundness.
-- Make the value of AI measurable as an improvement to style profiling.
-
-Implemented API shape:
-
-```text
-POST /style-profile/from-pgn/ai
-```
-
-Inputs:
-
-- `pgn_text`
-- optional `style_side`
-- optional provider selection: `mock`, `openai`, or `gemini`
-
-Outputs:
-
-- rule-based profile
-- AI profile
-- combined Style Profile v2
-- warnings, fallback status, provider, model, saved profile path, and target side
+- Make the value of AI measurable as an improvement to profile quality, move selection, and explanation quality.
 
 Implemented modules and behavior:
 
@@ -319,12 +261,12 @@ Implemented modules and behavior:
 - If OpenAI or Gemini is unavailable or not configured, the API falls back to the mock provider and reports the fallback.
 - AI output remains constrained to the same Version 1.1 feature schema used by the candidate feature analyzer.
 
-Version 1.2 should be evaluated by comparing:
+Version 1.2 final evaluation target:
 
 - Version 1.1 pure rule-based profile.
 - Version 1.2 AI-assisted profile.
 - Same PGN, same positions, same Stockfish candidates.
-- Differences in selected moves and explanation quality.
+- Differences in selected moves, feature weights, profile summaries, and explanation quality.
 
 ## Version 1.3: Multi-PGN Analysis
 
