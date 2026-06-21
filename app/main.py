@@ -508,6 +508,7 @@ def home() -> str:
     let moveHistory = [];
     let bestReplyHistory = [];
     let activeTargetPlayerProfile = null;
+    let gameStarted = false;
     let clockTimer = null;
     let clocks = createClockState();
 
@@ -570,7 +571,8 @@ def home() -> str:
 
     initializeClocksFromControls();
     render();
-    startTurnClock(game.turn);
+    statusEl.textContent = "Press New game to start.";
+    logEl.textContent = "Press New game to start the clock and begin play.";
     loadTargetPlayers();
 
     async function loadTargetPlayers() {
@@ -655,6 +657,7 @@ def home() -> str:
     async function resetGame() {
       stopClock();
       initializeClocksFromControls();
+      gameStarted = true;
       game = {
         fen: START_FEN,
         turn: "white",
@@ -736,6 +739,10 @@ def home() -> str:
     }
 
     function onSquareClick(square) {
+      if (!gameStarted) {
+        logEl.textContent = "Press New game to start the clock and begin play.";
+        return;
+      }
       if (isBusy || game.isGameOver || clocks.flagged) {
         return;
       }
@@ -1250,6 +1257,10 @@ def home() -> str:
     }
 
     function startTurnClock(side) {
+      if (!gameStarted) {
+        pauseClockWithoutElapsed();
+        return;
+      }
       if (game.isGameOver || clocks.flagged) {
         stopClock();
         return;

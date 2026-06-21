@@ -632,6 +632,76 @@ def test_target_player_style_apis_can_list_read_and_activate(monkeypatch, tmp_pa
     assert active_payload["auto_select_side"] is True
 
 
+def test_target_player_style_prefers_ai_style_parameters(monkeypatch, tmp_path) -> None:
+    from app.services import target_player_styles
+
+    target_root = tmp_path / "target_player_styles"
+    player_dir = target_root / "HimathCodex"
+    player_dir.mkdir(parents=True)
+    profile = _style_profile_payload_with_features()
+    profile["by_side"]["white"]["features"]["threat_creation"] = {
+        "profile_value": 0.4283326792161823,
+        "weight": 0.55,
+        "confidence": 1.0,
+        "samples": 211,
+    }
+    profile["by_side"]["black"] = {
+        "games": 0,
+        "opening": {"first_moves": {}, "lines": {}},
+        "castling": {
+            "kingside": 0,
+            "queenside": 0,
+            "uncastled": 0,
+            "average_castle_ply": 0.0,
+        },
+        "tendencies": {
+            "played_moves": 0,
+            "captures": 0,
+            "capture_opportunities": 0,
+            "captures_when_available": 0,
+            "queen_trades": 0,
+        },
+        "features": {
+            "threat_creation": {
+                "profile_value": 0.0,
+                "weight": 0.55,
+                "confidence": 0.0,
+                "samples": 0,
+            },
+        },
+    }
+    (player_dir / "HimathCodex.json").write_text(
+        json.dumps(
+            {
+                "player_name": "HiMath",
+                "ai_style_parameters": {
+                    "white": {
+                        "feature_preferences": {
+                            "threat_creation": 0.66,
+                        },
+                        "feature_weights": {
+                            "threat_creation": 0.76,
+                        },
+                    },
+                },
+                "combined_profile": profile,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(target_player_styles, "TARGET_PLAYER_STYLES_DIR", target_root)
+
+    response = client.get("/style-profile/target-players/HimathCodex")
+
+    body = response.json()
+    assert response.status_code == 200
+    feature = body["combined_profile"]["by_side"]["white"]["features"]["threat_creation"]
+    assert feature["profile_value"] == 0.66
+    assert feature["weight"] == 0.76
+    assert body["has_white"] is True
+    assert body["has_black"] is False
+
+
 def test_target_player_style_list_skips_invalid_profiles(monkeypatch, tmp_path) -> None:
     from app.services import target_player_styles
 

@@ -1,5 +1,6 @@
 import json
 import re
+from copy import deepcopy
 from pathlib import Path
 
 from app.services.style_features import FEATURE_NAMES
@@ -69,7 +70,7 @@ def parse_style_profile_text(profile_text: str) -> dict[str, object]:
         return _parse_formatted_profile_text(text)
 
     if isinstance(payload, dict) and isinstance(payload.get("combined_profile"), dict):
-        return payload["combined_profile"]
+        return _profile_with_ai_style_parameters(payload)
     if isinstance(payload, dict) and isinstance(payload.get("by_side"), dict):
         return payload
     if isinstance(payload, dict) and isinstance(payload.get("ai_profile"), dict):
@@ -77,6 +78,53 @@ def parse_style_profile_text(profile_text: str) -> dict[str, object]:
         if isinstance(combined, dict):
             return combined
     raise ValueError("Style profile JSON must include combined_profile or by_side.")
+
+
+def _profile_with_ai_style_parameters(payload: dict[str, object]) -> dict[str, object]:
+    combined_profile = deepcopy(payload["combined_profile"])
+    ai_style_parameters = payload.get("ai_style_parameters")
+    if not isinstance(combined_profile, dict) or not isinstance(ai_style_parameters, dict):
+        return combined_profile
+
+    by_side = combined_profile.get("by_side")
+    if not isinstance(by_side, dict):
+        return combined_profile
+
+    for side in ("white", "black"):
+        side_parameters = ai_style_parameters.get(side)
+        side_profile = by_side.get(side)
+        if not isinstance(side_parameters, dict) or not isinstance(side_profile, dict):
+            continue
+
+        preferences = side_parameters.get("feature_preferences")
+        weights = side_parameters.get("feature_weights")
+        if not isinstance(preferences, dict) or not isinstance(weights, dict):
+            continue
+
+        features = side_profile.setdefault("features", {})
+        if not isinstance(features, dict):
+            continue
+
+        for name in FEATURE_NAMES:
+            if name not in preferences or name not in weights:
+                continue
+            existing = features.get(name)
+            feature = dict(existing) if isinstance(existing, dict) else {}
+            feature["profile_value"] = _clamp01_float(preferences[name])
+            feature["weight"] = _clamp01_float(weights[name])
+            feature["confidence"] = _clamp01_float(feature.get("confidence", 1.0))
+            feature["samples"] = int(feature.get("samples", 0) or 0)
+            features[name] = feature
+
+        for metadata_key in ("style_summary", "preferred_plans", "avoidances"):
+            if metadata_key in side_parameters:
+                side_profile[metadata_key] = deepcopy(side_parameters[metadata_key])
+
+    return combined_profile
+
+
+def _clamp01_float(value: object) -> float:
+    return max(0.0, min(1.0, float(value)))
 
 
 def _parse_formatted_profile_text(text: str) -> dict[str, object]:

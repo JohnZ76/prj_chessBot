@@ -1,208 +1,322 @@
 {
-  "player_name": "WilliamLee",
-  "combined_profile": {
-    "games": 1,
-    "positions": 51,
-    "feature_schema_version": "1.1",
-    "by_side": {
-      "white": {
-        "games": 0,
-        "opening": {
-          "first_moves": {},
-          "lines": {}
-        },
-        "castling": {
-          "kingside": 0,
-          "queenside": 0,
-          "uncastled": 0,
-          "average_castle_ply": 0.0
-        },
-        "tendencies": {
-          "played_moves": 0,
-          "captures": 0,
-          "capture_opportunities": 0,
-          "captures_when_available": 0,
-          "queen_trades": 0,
-          "capture_rate": 0.0,
-          "capture_when_available_rate": 0.0,
-          "queen_trade_rate": 0.0
-        },
-        "features": {
-          "opening_first_move": {
-            "profile_value": 0.0,
-            "weight": 0.35,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "capture_when_available": {
-            "profile_value": 0.0,
-            "weight": 0.8,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "queen_trade": {
-            "profile_value": 0.0,
-            "weight": 0.7,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "castling": {
-            "profile_value": 0.0,
-            "weight": 0.45,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "simplification": {
-            "profile_value": 0.0,
-            "weight": 0.65,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "complexity": {
-            "profile_value": 0.0,
-            "weight": 0.6,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "king_attack": {
-            "profile_value": 0.0,
-            "weight": 0.75,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "piece_activity": {
-            "profile_value": 0.0,
-            "weight": 0.7,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "material_risk": {
-            "profile_value": 0.0,
-            "weight": 0.55,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "center_control": {
-            "profile_value": 0.0,
-            "weight": 0.6,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "checking_move": {
-            "profile_value": 0.0,
-            "weight": 0.5,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "threat_creation": {
-            "profile_value": 0.0,
-            "weight": 0.55,
-            "confidence": 0.0,
-            "samples": 0
-          }
-        }
-      },
-      "black": {
-        "games": 1,
-        "opening": {
-          "first_moves": {
-            "Nf6": 1
-          },
-          "lines": {
-            "d4 Nf6 Bf4 d6": 1
-          }
-        },
-        "castling": {
-          "kingside": 1,
-          "queenside": 0,
-          "uncastled": 0,
-          "average_castle_ply": 14.0
-        },
-        "tendencies": {
-          "played_moves": 51,
-          "captures": 9,
-          "capture_opportunities": 42,
-          "captures_when_available": 9,
-          "queen_trades": 0,
-          "capture_rate": 0.17647058823529413,
-          "capture_when_available_rate": 0.21428571428571427,
-          "queen_trade_rate": 0.0
-        },
-        "features": {
-          "opening_first_move": {
-            "profile_value": 1.0,
-            "weight": 0.35,
-            "confidence": 1.0,
-            "samples": 1
-          },
-          "capture_when_available": {
-            "profile_value": 0.21428571428571427,
-            "weight": 0.8,
-            "confidence": 1.0,
-            "samples": 42
-          },
-          "queen_trade": {
-            "profile_value": 0.0,
-            "weight": 0.7,
-            "confidence": 0.0,
-            "samples": 0
-          },
-          "castling": {
-            "profile_value": 1.0,
-            "weight": 0.45,
-            "confidence": 1.0,
-            "samples": 1
-          },
-          "simplification": {
-            "profile_value": 0.17647058823529413,
-            "weight": 0.65,
-            "confidence": 0.45,
-            "samples": 9
-          },
-          "complexity": {
-            "profile_value": 0.8235294117647058,
-            "weight": 0.6,
-            "confidence": 1.0,
-            "samples": 51
-          },
-          "king_attack": {
-            "profile_value": 0.1642156862745098,
-            "weight": 0.75,
-            "confidence": 1.0,
-            "samples": 51
-          },
-          "piece_activity": {
-            "profile_value": 0.6460097622466611,
-            "weight": 0.7,
-            "confidence": 1.0,
-            "samples": 51
-          },
-          "material_risk": {
-            "profile_value": 0.058823529411764705,
-            "weight": 0.55,
-            "confidence": 0.15,
-            "samples": 3
-          },
-          "center_control": {
-            "profile_value": 0.7941176470588235,
-            "weight": 0.6,
-            "confidence": 1.0,
-            "samples": 51
-          },
-          "checking_move": {
-            "profile_value": 0.11764705882352941,
-            "weight": 0.5,
-            "confidence": 0.3,
-            "samples": 6
-          },
-          "threat_creation": {
-            "profile_value": 0.4051127242605854,
-            "weight": 0.55,
-            "confidence": 1.0,
-            "samples": 51
-          }
-        }
-      }
-    }
-  }
+"player_name": "William",
+"source_files": [
+"William_as_black.txt",
+"William_as_white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 4,
+"target_positions": 198,
+"white_games": 2,
+"black_games": 2
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.9,
+"capture_when_available": 0.42,
+"queen_trade": 0.4,
+"castling": 0.88,
+"simplification": 0.42,
+"complexity": 0.68,
+"king_attack": 0.64,
+"piece_activity": 0.68,
+"material_risk": 0.72,
+"center_control": 0.7,
+"checking_move": 0.32,
+"threat_creation": 0.62
+},
+"feature_weights": {
+"opening_first_move": 0.7,
+"capture_when_available": 0.35,
+"queen_trade": 0.22,
+"castling": 0.65,
+"simplification": 0.35,
+"complexity": 0.72,
+"king_attack": 0.7,
+"piece_activity": 0.7,
+"material_risk": 0.65,
+"center_control": 0.62,
+"checking_move": 0.24,
+"threat_creation": 0.68
+},
+"style_summary": "As White, William is a sharp 1.e4 player who seeks early central space, castles kingside, and then often turns the game tactical with f-pawn and h-pawn advances, active rooks, and direct threats. The imitation profile should preserve the aggressive central-and-kingside intent while avoiding pure tactical oversights.",
+"preferred_plans": [
+"Open with 1.e4 and support a broad center with d4, e5, or c3 depending on the reply.",
+"Castle kingside early, then use f- and h-pawn advances to create kingside pressure.",
+"Activate rooks on open or semi-open files and aim at loose pieces or the enemy king.",
+"Accept complex tactical positions when piece activity and initiative compensate for risk."
+],
+"avoidances": [
+"Avoid passive development that gives up central space.",
+"Do not force queen trades unless they clearly improve activity or endgame chances.",
+"Do not imitate outright queen blunders; convert them into controlled tactical risk."
+],
+"calibration_notes": [
+"The raw white profile shows very high material risk from queen exposure and tactical losses; the bot parameter is smoothed downward so the style remains aggressive without intentionally blundering.",
+"Opening preference is strong because both white games began with 1.e4, but confidence is limited by the two-game sample.",
+"Castling is reduced from the perfect observed rate to reflect the small sample while still making early kingside castling a major habit."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.5,
+"capture_when_available": 0.4,
+"queen_trade": 0.38,
+"castling": 0.88,
+"simplification": 0.46,
+"complexity": 0.6,
+"king_attack": 0.56,
+"piece_activity": 0.7,
+"material_risk": 0.58,
+"center_control": 0.58,
+"checking_move": 0.4,
+"threat_creation": 0.6
+},
+"feature_weights": {
+"opening_first_move": 0.34,
+"capture_when_available": 0.34,
+"queen_trade": 0.2,
+"castling": 0.66,
+"simplification": 0.4,
+"complexity": 0.62,
+"king_attack": 0.58,
+"piece_activity": 0.72,
+"material_risk": 0.54,
+"center_control": 0.55,
+"checking_move": 0.34,
+"threat_creation": 0.62
+},
+"style_summary": "As Black, William uses flexible hypermodern setups with ...Nf6, ...c5, ...d6, ...g6, and kingside castling. He prefers active bishops and rooks, counterattacks with pawn thrusts, and looks for tactical threats, but his first move choice is mixed rather than fixed.",
+"preferred_plans": [
+"Use flexible setups based on ...Nf6, ...c5, ...d6, ...g6, and ...Bg7 rather than a single mandatory first move.",
+"Castle kingside early and challenge the center with pawn breaks such as ...c5, ...d5, or ...e6.",
+"Develop bishops actively and double or swing rooks onto open files for counterplay.",
+"Look for tactical strikes on loose queens, overloaded pieces, and vulnerable kings."
+],
+"avoidances": [
+"Avoid treating ...c5 or ...Nf6 as a fixed first-move rule because the sample is split.",
+"Avoid excessive simplification when piece activity and counterplay are available.",
+"Avoid unsound pawn storms without enough piece support."
+],
+"calibration_notes": [
+"The black opening-first-move parameter stays neutral because the two games split between ...c5 and ...Nf6.",
+"Material risk is smoothed slightly down: the games show tactical sharpness and a queen sacrifice motif, but the imitation should prefer sound initiative over random sacrifice.",
+"The checking-move value is moderate: checks appear mainly during decisive tactical sequences, not as a constant move-by-move habit."
+]
+}
+},
+"combined_profile": {
+"games": 4,
+"positions": 198,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 2,
+"opening": {
+"first_moves": {
+"e4": 2
+},
+"lines": {
+"e4 Nf3 d4 Bc4 Nxd4 O-O": 1,
+"e4 c3 e5 d4 cxd4 Nf3": 1
+}
+},
+"castling": {
+"kingside": 2,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 14.0
+},
+"tendencies": {
+"played_moves": 78,
+"captures": 14,
+"capture_opportunities": 68,
+"captures_when_available": 14,
+"queen_trades": 1,
+"capture_rate": 0.1795,
+"capture_when_available_rate": 0.2059,
+"queen_trade_rate": 0.0128
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.95,
+"weight": 0.65,
+"confidence": 0.55,
+"samples": 2
+},
+"capture_when_available": {
+"profile_value": 0.4,
+"weight": 0.36,
+"confidence": 0.63,
+"samples": 68
+},
+"queen_trade": {
+"profile_value": 0.42,
+"weight": 0.25,
+"confidence": 0.4,
+"samples": 1
+},
+"castling": {
+"profile_value": 0.95,
+"weight": 0.7,
+"confidence": 0.58,
+"samples": 2
+},
+"simplification": {
+"profile_value": 0.4,
+"weight": 0.38,
+"confidence": 0.48,
+"samples": 14
+},
+"complexity": {
+"profile_value": 0.72,
+"weight": 0.7,
+"confidence": 0.62,
+"samples": 78
+},
+"king_attack": {
+"profile_value": 0.66,
+"weight": 0.68,
+"confidence": 0.55,
+"samples": 78
+},
+"piece_activity": {
+"profile_value": 0.7,
+"weight": 0.68,
+"confidence": 0.61,
+"samples": 78
+},
+"material_risk": {
+"profile_value": 0.8,
+"weight": 0.72,
+"confidence": 0.6,
+"samples": 78
+},
+"center_control": {
+"profile_value": 0.72,
+"weight": 0.62,
+"confidence": 0.58,
+"samples": 78
+},
+"checking_move": {
+"profile_value": 0.3,
+"weight": 0.25,
+"confidence": 0.53,
+"samples": 78
+},
+"threat_creation": {
+"profile_value": 0.64,
+"weight": 0.65,
+"confidence": 0.6,
+"samples": 78
+}
+}
+},
+"black": {
+"games": 2,
+"opening": {
+"first_moves": {
+"c5": 1,
+"Nf6": 1
+},
+"lines": {
+"c5 Nc6 g6 cxd4 Bg7 bxc6": 1,
+"Nf6 d6 Nbd7 g6 Bg7 b6": 1
+}
+},
+"castling": {
+"kingside": 2,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 16.0
+},
+"tendencies": {
+"played_moves": 120,
+"captures": 18,
+"capture_opportunities": 94,
+"captures_when_available": 18,
+"queen_trades": 1,
+"capture_rate": 0.15,
+"capture_when_available_rate": 0.1915,
+"queen_trade_rate": 0.0083
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.5,
+"weight": 0.35,
+"confidence": 0.45,
+"samples": 2
+},
+"capture_when_available": {
+"profile_value": 0.38,
+"weight": 0.34,
+"confidence": 0.67,
+"samples": 94
+},
+"queen_trade": {
+"profile_value": 0.38,
+"weight": 0.22,
+"confidence": 0.42,
+"samples": 1
+},
+"castling": {
+"profile_value": 0.95,
+"weight": 0.72,
+"confidence": 0.58,
+"samples": 2
+},
+"simplification": {
+"profile_value": 0.46,
+"weight": 0.42,
+"confidence": 0.52,
+"samples": 18
+},
+"complexity": {
+"profile_value": 0.62,
+"weight": 0.6,
+"confidence": 0.62,
+"samples": 120
+},
+"king_attack": {
+"profile_value": 0.58,
+"weight": 0.58,
+"confidence": 0.54,
+"samples": 120
+},
+"piece_activity": {
+"profile_value": 0.72,
+"weight": 0.7,
+"confidence": 0.64,
+"samples": 120
+},
+"material_risk": {
+"profile_value": 0.62,
+"weight": 0.55,
+"confidence": 0.56,
+"samples": 120
+},
+"center_control": {
+"profile_value": 0.58,
+"weight": 0.55,
+"confidence": 0.55,
+"samples": 120
+},
+"checking_move": {
+"profile_value": 0.42,
+"weight": 0.35,
+"confidence": 0.6,
+"samples": 120
+},
+"threat_creation": {
+"profile_value": 0.62,
+"weight": 0.6,
+"confidence": 0.64,
+"samples": 120
+}
+}
+}
+}
+}
 }

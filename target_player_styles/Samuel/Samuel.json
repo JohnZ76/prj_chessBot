@@ -1,0 +1,340 @@
+{
+"player_name": "Samuel",
+"source_files": [
+"Samuel as black.txt",
+"Samuel as white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 21,
+"target_positions": 919,
+"white_games": 9,
+"black_games": 12
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.95,
+"capture_when_available": 0.42,
+"queen_trade": 0.72,
+"castling": 0.78,
+"simplification": 0.62,
+"complexity": 0.58,
+"king_attack": 0.45,
+"piece_activity": 0.72,
+"material_risk": 0.6,
+"center_control": 0.82,
+"checking_move": 0.36,
+"threat_creation": 0.62
+},
+"feature_weights": {
+"opening_first_move": 0.9,
+"capture_when_available": 0.45,
+"queen_trade": 0.7,
+"castling": 0.55,
+"simplification": 0.6,
+"complexity": 0.52,
+"king_attack": 0.38,
+"piece_activity": 0.68,
+"material_risk": 0.55,
+"center_control": 0.76,
+"checking_move": 0.32,
+"threat_creation": 0.58
+},
+"style_summary": "As White, Samuel is a very consistent 1.d4 player with Queen's Gambit and central-space structures. He often accepts queen trades and steers into material or endgame advantages, while still using active rooks, central pawn breaks, and occasional material-grabbing raids. Direct checking and pure king hunts are not the main signature; conversion, center control, and active-piece pressure are more important.",
+"preferred_plans": [
+"Open with 1.d4 and usually enter Queen's Gambit structures with c4.",
+"Build central space with d4/c4 and later e4, e5, d5, or f4 breaks.",
+"Develop pieces actively, castle kingside when practical, and place rooks on open files.",
+"Accept queen trades when they simplify into a favorable material or pawn-structure edge.",
+"Use passed pawns and rook activity as the main conversion method."
+],
+"avoidances": [
+"Avoid making random checks just to force contact.",
+"Avoid passive openings that give up the d4/c4 central identity.",
+"Avoid all-out king attacks when a clean queen trade or endgame edge is available.",
+"Avoid excessive reluctance to take material; Samuel often takes available material if it looks playable."
+],
+"calibration_notes": [
+"The observed White opening_first_move profile is 9/9 games with 1.d4; the AI value is smoothed from 1.00 to 0.95 to keep minimal flexibility.",
+"Queen-trade and simplification are high, but not forced on every move because many games also show active central tension and material-risk decisions.",
+"Checking_move is kept below neutral because checks were relatively sparse compared with total target moves."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.76,
+"capture_when_available": 0.36,
+"queen_trade": 0.7,
+"castling": 0.74,
+"simplification": 0.6,
+"complexity": 0.68,
+"king_attack": 0.57,
+"piece_activity": 0.68,
+"material_risk": 0.68,
+"center_control": 0.76,
+"checking_move": 0.42,
+"threat_creation": 0.68
+},
+"feature_weights": {
+"opening_first_move": 0.72,
+"capture_when_available": 0.47,
+"queen_trade": 0.7,
+"castling": 0.55,
+"simplification": 0.6,
+"complexity": 0.62,
+"king_attack": 0.5,
+"piece_activity": 0.66,
+"material_risk": 0.62,
+"center_control": 0.72,
+"checking_move": 0.38,
+"threat_creation": 0.62
+},
+"style_summary": "As Black, Samuel uses a conditional repertoire: Sicilian setups against 1.e4 and ...d5/...e6 Queen's Gambit-style setups against 1.d4 or 1.Nf3. He is comfortable trading queens, accepting uncastled or tactically sharp structures when justified, and creating counterplay through central breaks, active rooks, queenside pawns, and direct threats.",
+"preferred_plans": [
+"Answer 1.e4 with Sicilian structures, especially ...c5, ...d6, ...Nf6, and often ...g6.",
+"Answer 1.d4 or 1.Nf3 with ...d5 and ...e6/Nf6 Queen's Gambit-style setups.",
+"Challenge the center with ...c5, ...d5, or ...e5 rather than staying passive.",
+"Trade queens and pieces when it leads to a playable endgame or material imbalance.",
+"Use rook-file pressure, queenside pawn play, and tactical threats for counterplay."
+],
+"avoidances": [
+"Avoid passive symmetrical defense without a central pawn break.",
+"Avoid treating castling as mandatory if a queen trade or king recapture solves the position.",
+"Avoid low-risk, purely defensive play in Sicilian positions.",
+"Avoid overusing checks; threats and material pressure are more characteristic than check-heavy play."
+],
+"calibration_notes": [
+"The Black first move is split between ...d5 and ...c5 because the sample contains both 1.d4/1.Nf3 and 1.e4 games; the AI should condition the first move on White's opening rather than choose one universal reply.",
+"Material_risk is calibrated slightly below the raw tactical impression because several high-risk positions are forced by early queen trades or duplicated game patterns.",
+"Queen_trade remains high but is smoothed from the objective game rate so the bot does not overtrade queens in positions where tension is more appropriate."
+]
+}
+},
+"combined_profile": {
+"games": 21,
+"positions": 919,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 9,
+"opening": {
+"first_moves": {
+"d4": 9
+},
+"lines": {
+"d4 d5 c4 dxc4 e3 Be6 Na3 Nf6": 1,
+"d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5": 1,
+"d4 d5 c4 c6 Nf3 Nf6 Nc3 e6": 1,
+"d4 d5 c4 c6 Nc3 a6 c5 Bf5": 1,
+"d4 Nf6 c4 g6 Nc3 Bg7 e4 O-O": 1,
+"d4 Nf6 c4 e6 Nc3 d5 cxd5 exd5": 1,
+"d4 d5 c4 dxc4 e3 e5 Bxc4 exd4": 1,
+"d4 f5 c4 Nf6 Nc3 d6 Nf3 g6": 1,
+"d4 Nf6 c4 d5 cxd5 Nxd5 e4 Nb6": 1
+}
+},
+"castling": {
+"kingside": 7,
+"queenside": 0,
+"uncastled": 2,
+"average_castle_ply": 21.0
+},
+"tendencies": {
+"played_moves": 419,
+"captures": 102,
+"capture_opportunities": 272,
+"captures_when_available": 102,
+"queen_trades": 7,
+"capture_rate": 0.24,
+"capture_when_available_rate": 0.38,
+"queen_trade_rate": 0.78
+},
+"features": {
+"opening_first_move": {
+"profile_value": 1.0,
+"weight": 0.9,
+"confidence": 0.9,
+"samples": 9
+},
+"capture_when_available": {
+"profile_value": 0.38,
+"weight": 0.45,
+"confidence": 0.88,
+"samples": 272
+},
+"queen_trade": {
+"profile_value": 0.78,
+"weight": 0.7,
+"confidence": 0.8,
+"samples": 9
+},
+"castling": {
+"profile_value": 0.78,
+"weight": 0.55,
+"confidence": 0.82,
+"samples": 9
+},
+"simplification": {
+"profile_value": 0.64,
+"weight": 0.6,
+"confidence": 0.78,
+"samples": 419
+},
+"complexity": {
+"profile_value": 0.57,
+"weight": 0.52,
+"confidence": 0.76,
+"samples": 272
+},
+"king_attack": {
+"profile_value": 0.43,
+"weight": 0.38,
+"confidence": 0.65,
+"samples": 419
+},
+"piece_activity": {
+"profile_value": 0.72,
+"weight": 0.68,
+"confidence": 0.85,
+"samples": 419
+},
+"material_risk": {
+"profile_value": 0.63,
+"weight": 0.55,
+"confidence": 0.7,
+"samples": 419
+},
+"center_control": {
+"profile_value": 0.8,
+"weight": 0.76,
+"confidence": 0.86,
+"samples": 419
+},
+"checking_move": {
+"profile_value": 0.35,
+"weight": 0.32,
+"confidence": 0.78,
+"samples": 419
+},
+"threat_creation": {
+"profile_value": 0.62,
+"weight": 0.58,
+"confidence": 0.76,
+"samples": 419
+}
+}
+},
+"black": {
+"games": 12,
+"opening": {
+"first_moves": {
+"d5": 6,
+"c5": 6
+},
+"lines": {
+"d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5": 1,
+"d4 d5 c4 e6 Nf3 Nf6 Bg5 Be7": 1,
+"e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6": 3,
+"e4 c5 Nf3 d6 Bb5+ Nd7 O-O Nf6": 1,
+"d4 d5 c4 e6 Nf3 Nf6 g3 Be7": 2,
+"e4 c5 Nf3 d6 Bb5+ Nd7 c3 a6": 1,
+"d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7": 1,
+"e4 c5 c3 Nf6 e5 Nd5 d4 d6": 1,
+"Nf3 d5 d4 Nf6 c4 e6 g3 Be7": 1
+}
+},
+"castling": {
+"kingside": 8,
+"queenside": 1,
+"uncastled": 3,
+"average_castle_ply": 16.44
+},
+"tendencies": {
+"played_moves": 500,
+"captures": 102,
+"capture_opportunities": 331,
+"captures_when_available": 102,
+"queen_trades": 9,
+"capture_rate": 0.2,
+"capture_when_available_rate": 0.31,
+"queen_trade_rate": 0.75
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.72,
+"weight": 0.72,
+"confidence": 0.82,
+"samples": 12
+},
+"capture_when_available": {
+"profile_value": 0.31,
+"weight": 0.47,
+"confidence": 0.89,
+"samples": 331
+},
+"queen_trade": {
+"profile_value": 0.75,
+"weight": 0.7,
+"confidence": 0.83,
+"samples": 12
+},
+"castling": {
+"profile_value": 0.75,
+"weight": 0.55,
+"confidence": 0.83,
+"samples": 12
+},
+"simplification": {
+"profile_value": 0.61,
+"weight": 0.6,
+"confidence": 0.8,
+"samples": 500
+},
+"complexity": {
+"profile_value": 0.67,
+"weight": 0.62,
+"confidence": 0.81,
+"samples": 331
+},
+"king_attack": {
+"profile_value": 0.56,
+"weight": 0.5,
+"confidence": 0.74,
+"samples": 500
+},
+"piece_activity": {
+"profile_value": 0.67,
+"weight": 0.66,
+"confidence": 0.86,
+"samples": 500
+},
+"material_risk": {
+"profile_value": 0.7,
+"weight": 0.62,
+"confidence": 0.75,
+"samples": 500
+},
+"center_control": {
+"profile_value": 0.74,
+"weight": 0.72,
+"confidence": 0.86,
+"samples": 500
+},
+"checking_move": {
+"profile_value": 0.42,
+"weight": 0.38,
+"confidence": 0.8,
+"samples": 500
+},
+"threat_creation": {
+"profile_value": 0.68,
+"weight": 0.62,
+"confidence": 0.78,
+"samples": 500
+}
+}
+}
+}
+}
+}
