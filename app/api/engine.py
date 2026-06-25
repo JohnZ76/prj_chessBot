@@ -34,6 +34,7 @@ class BestMoveRequest(BaseModel):
     )
     time_limit: float | None = Field(default=None, gt=0, le=10)
     depth: int | None = Field(default=None, ge=1, le=30)
+    skill_level: int | None = Field(default=None, ge=0, le=20)
 
 
 class CandidateMovesRequest(BestMoveRequest):
@@ -115,6 +116,7 @@ class SaveGameRequest(BaseModel):
     moves_text: str = Field(min_length=1)
     player_side: Literal["white", "black"]
     target_player_name: str = Field(default="Unknown", min_length=1)
+    bot_difficulty: str = ""
     is_game_over: bool = False
     result: str = "*"
     final_status: str = ""
@@ -447,6 +449,8 @@ def _pgn_headers(request: SaveGameRequest, saved_at: datetime, result: str) -> l
                 f'[IncrementSeconds "{increment_seconds}"]',
             ]
         )
+    if request.bot_difficulty.strip():
+        headers.append(f'[BotDifficulty "{_escape_pgn_header_value(request.bot_difficulty.strip())}"]')
     if request.white_remaining_seconds is not None:
         headers.append(f'[WhiteRemainingTime "{_format_clock_seconds(request.white_remaining_seconds)}"]')
     if request.black_remaining_seconds is not None:
@@ -457,6 +461,10 @@ def _pgn_headers(request: SaveGameRequest, saved_at: datetime, result: str) -> l
 def _moves_text_with_result(moves_text: str, result: str) -> str:
     moves_text = re.sub(r"\s+(1-0|0-1|1/2-1/2|\*)\s*$", "", moves_text.strip())
     return f"{moves_text} {result}"
+
+
+def _escape_pgn_header_value(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def _format_clock_seconds(total_seconds: int) -> str:
@@ -478,6 +486,42 @@ def _to_candidate_response(candidate) -> CandidateMoveResponse:
     )
 
 
+def _engine_best_move(
+    engine: StockfishEngine,
+    board: chess.Board,
+    *,
+    time_limit: float,
+    depth: int,
+    skill_level: int | None,
+):
+    kwargs = {
+        "time_limit": time_limit,
+        "depth": depth,
+    }
+    if skill_level is not None:
+        kwargs["skill_level"] = skill_level
+    return engine.best_move(board, **kwargs)
+
+
+def _engine_candidate_moves(
+    engine: StockfishEngine,
+    board: chess.Board,
+    *,
+    time_limit: float,
+    depth: int,
+    count: int,
+    skill_level: int | None,
+):
+    kwargs = {
+        "time_limit": time_limit,
+        "depth": depth,
+        "count": count,
+    }
+    if skill_level is not None:
+        kwargs["skill_level"] = skill_level
+    return engine.candidate_moves(board, **kwargs)
+
+
 def _best_reply_record(
     board: chess.Board,
     *,
@@ -492,11 +536,13 @@ def _best_reply_record(
 
     engine = StockfishEngine(settings.stockfish_path)
     try:
-        candidates = engine.candidate_moves(
+        candidates = _engine_candidate_moves(
+            engine,
             board,
             time_limit=time_limit or settings.stockfish_time_limit,
             depth=depth or settings.stockfish_depth,
             count=3,
+            skill_level=None,
         )
     except StockfishUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -608,6 +654,7 @@ def _score_style_move(
     count: int,
     time_limit: float | None,
     depth: int | None,
+    skill_level: int | None,
     weights: StyleWeights,
     style_side: StyleSide,
     random_seed: int | None,
@@ -615,11 +662,13 @@ def _score_style_move(
     engine = StockfishEngine(settings.stockfish_path)
 
     try:
-        candidates = engine.candidate_moves(
+        candidates = _engine_candidate_moves(
+            engine,
             board,
             time_limit=time_limit or settings.stockfish_time_limit,
             depth=depth or settings.stockfish_depth,
             count=count,
+            skill_level=skill_level,
         )
     except StockfishUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -666,10 +715,12 @@ def best_move(request: BestMoveRequest) -> BestMoveResponse:
     engine = StockfishEngine(settings.stockfish_path)
 
     try:
-        result = engine.best_move(
+        result = _engine_best_move(
+            engine,
             board,
             time_limit=request.time_limit or settings.stockfish_time_limit,
             depth=request.depth or settings.stockfish_depth,
+            skill_level=request.skill_level,
         )
     except StockfishUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -690,11 +741,13 @@ def candidate_moves(request: CandidateMovesRequest) -> CandidateMovesResponse:
     engine = StockfishEngine(settings.stockfish_path)
 
     try:
-        candidates = engine.candidate_moves(
+        candidates = _engine_candidate_moves(
+            engine,
             board,
             time_limit=request.time_limit or settings.stockfish_time_limit,
             depth=request.depth or settings.stockfish_depth,
             count=request.count,
+            skill_level=request.skill_level,
         )
     except StockfishUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -720,6 +773,7 @@ def style_move(request: StyleMoveRequest) -> StyleMoveResponse:
         count=request.count,
         time_limit=request.time_limit,
         depth=request.depth,
+        skill_level=request.skill_level,
         weights=StyleWeights(
             engine=request.engine_weight,
             style=request.style_weight,
@@ -737,6 +791,7 @@ def style_move_from_pgn(
     count: int = Form(default=5, ge=5, le=10),
     time_limit: float | None = Form(default=None, gt=0, le=10),
     depth: int | None = Form(default=None, ge=1, le=30),
+    skill_level: int | None = Form(default=None, ge=0, le=20),
     style_side: Literal["auto", "white", "black"] = Form(default="auto"),
     engine_weight: float = Form(default=0.65, ge=0, le=1),
     style_weight: float = Form(default=0.30, ge=0, le=1),
@@ -754,6 +809,7 @@ def style_move_from_pgn(
         count=count,
         time_limit=time_limit,
         depth=depth,
+        skill_level=skill_level,
         weights=StyleWeights(
             engine=engine_weight,
             style=style_weight,
@@ -806,6 +862,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
             count=request.count,
             time_limit=request.time_limit,
             depth=request.depth,
+            skill_level=request.skill_level,
             weights=StyleWeights(
                 engine=request.engine_weight,
                 style=request.style_weight,
@@ -863,6 +920,7 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
         count=request.count,
         time_limit=request.time_limit,
         depth=request.depth,
+        skill_level=request.skill_level,
         weights=StyleWeights(
             engine=request.engine_weight,
             style=request.style_weight,

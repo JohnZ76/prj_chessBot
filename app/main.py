@@ -414,6 +414,15 @@ def home() -> str:
           <textarea id="style-analysis-result" class="feature-output" readonly aria-readonly="true" placeholder="风格分析结果会显示在这里。Style analysis results appear here."></textarea>
         </label>
         <div class="grid">
+          <label title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Hard uses 15; Expert uses full-strength Stockfish.">
+            Bot 难度 / Bot difficulty
+            <select id="bot-difficulty" title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Hard uses 15; Expert uses full-strength Stockfish.">
+              <option value="5">Easy / 简单</option>
+              <option value="10" selected>Medium / 中等</option>
+              <option value="15">Hard / 困难</option>
+              <option value="20">Expert / 专家（满血）</option>
+            </select>
+          </label>
           <label title="范围：5 到 10。候选步数越多，机器人会比较更多可能走法，但耗时略高。Range: 5 to 10. More candidates means the bot compares more possible moves, with slightly more cost.">
             候选步数 / Candidate count (5 ~ 10)
             <input id="count" type="number" min="5" max="10" value="10" placeholder="5 ~ 10" title="候选步数越多，机器人会比较更多可能走法，但耗时略高。More candidates means the bot compares more possible moves, with slightly more cost.">
@@ -860,6 +869,7 @@ def home() -> str:
             moves_text: pgnMoveListEl.value,
             player_side: playerSideEl.value,
             target_player_name: targetPlayerEl.value || "Unknown",
+            bot_difficulty: botDifficultyLabel(),
             is_game_over: game.isGameOver || Boolean(clocks.flagged),
             result: result,
             final_status: finalStatus,
@@ -886,6 +896,13 @@ def home() -> str:
       } finally {
         saveGameButton.disabled = false;
       }
+    }
+
+    function botDifficultyLabel() {
+      const difficultyEl = document.querySelector("#bot-difficulty");
+      const option = difficultyEl.options[difficultyEl.selectedIndex];
+      const name = option.textContent.split("/")[0].trim();
+      return `${name} - Stockfish level ${difficultyEl.value}`;
     }
 
     function currentGameResult(statusText = statusEl.textContent) {
@@ -1092,6 +1109,7 @@ def home() -> str:
         pgn_text: document.querySelector("#pgn-text").value,
         played_pgn_text: pgnMoveListEl.value,
         count: Number(document.querySelector("#count").value),
+        skill_level: Number(document.querySelector("#bot-difficulty").value),
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),
         style_weight: Number(document.querySelector("#style-weight").value),
@@ -1165,6 +1183,7 @@ def home() -> str:
         pgn_text: document.querySelector("#pgn-text").value,
         played_pgn_text: pgnMoveListEl.value,
         count: Number(document.querySelector("#count").value),
+        skill_level: Number(document.querySelector("#bot-difficulty").value),
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),
         style_weight: Number(document.querySelector("#style-weight").value),

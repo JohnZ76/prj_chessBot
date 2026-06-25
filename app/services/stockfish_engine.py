@@ -32,6 +32,7 @@ class StockfishEngine:
         *,
         time_limit: float,
         depth: int,
+        skill_level: int | None = None,
     ) -> chess.engine.PlayResult:
         if not self.is_available():
             raise StockfishUnavailableError(
@@ -42,6 +43,7 @@ class StockfishEngine:
 
         try:
             with chess.engine.SimpleEngine.popen_uci(str(self.executable_path)) as engine:
+                self._configure_skill_level(engine, skill_level)
                 return engine.play(board, limit)
         except (FileNotFoundError, PermissionError, chess.engine.EngineError) as exc:
             raise StockfishUnavailableError(f"Could not start Stockfish: {exc}") from exc
@@ -53,6 +55,7 @@ class StockfishEngine:
         time_limit: float,
         depth: int,
         count: int,
+        skill_level: int | None = None,
     ) -> tuple[CandidateMove, ...]:
         if not self.is_available():
             raise StockfishUnavailableError(
@@ -63,6 +66,7 @@ class StockfishEngine:
 
         try:
             with chess.engine.SimpleEngine.popen_uci(str(self.executable_path)) as engine:
+                self._configure_skill_level(engine, skill_level)
                 infos = engine.analyse(board, limit, multipv=count)
         except (FileNotFoundError, PermissionError, chess.engine.EngineError) as exc:
             raise StockfishUnavailableError(f"Could not start Stockfish: {exc}") from exc
@@ -99,6 +103,7 @@ class StockfishEngine:
         *,
         time_limit: float,
         depth: int,
+        skill_level: int | None = None,
     ) -> CandidateMove:
         if not self.is_available():
             raise StockfishUnavailableError(
@@ -111,6 +116,7 @@ class StockfishEngine:
 
         try:
             with chess.engine.SimpleEngine.popen_uci(str(self.executable_path)) as engine:
+                self._configure_skill_level(engine, skill_level)
                 info = engine.analyse(board, limit, root_moves=[move])
         except (FileNotFoundError, PermissionError, chess.engine.EngineError) as exc:
             raise StockfishUnavailableError(f"Could not start Stockfish: {exc}") from exc
@@ -127,4 +133,18 @@ class StockfishEngine:
             mate_in=pov_score.mate() if pov_score is not None else None,
             pv=pv,
             rank=1,
+        )
+
+    @staticmethod
+    def _configure_skill_level(
+        engine: chess.engine.SimpleEngine,
+        skill_level: int | None,
+    ) -> None:
+        if skill_level is None:
+            return
+        engine.configure(
+            {
+                "UCI_LimitStrength": False,
+                "Skill Level": max(0, min(20, skill_level)),
+            }
         )

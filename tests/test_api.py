@@ -64,6 +64,15 @@ def test_home_page_has_pgn_text_form() -> None:
     assert 'id="target-player"' in response.text
     assert 'id="target-player-note"' in response.text
     assert 'id="player-side"' in response.text
+    assert 'id="bot-difficulty"' in response.text
+    assert "Bot 难度 / Bot difficulty" in response.text
+    assert '<option value="5">Easy / 简单</option>' in response.text
+    assert '<option value="10" selected>Medium / 中等</option>' in response.text
+    assert '<option value="15">Hard / 困难</option>' in response.text
+    assert '<option value="20">Expert / 专家（满血）</option>' in response.text
+    assert "skill_level: Number(document.querySelector(\"#bot-difficulty\").value)" in response.text
+    assert "bot_difficulty: botDifficultyLabel()" in response.text
+    assert "function botDifficultyLabel()" in response.text
     assert 'id="time-control-minutes"' in response.text
     assert 'id="increment-seconds"' in response.text
     assert 'id="white-clock"' in response.text
@@ -109,6 +118,7 @@ def test_save_game_writes_pgn_file(monkeypatch, tmp_path) -> None:
             "moves_text": "1. d4 d5 2. e3 e6",
             "player_side": "white",
             "target_player_name": "AidanBatyrbekov",
+            "bot_difficulty": "Medium - Stockfish level 10",
             "is_game_over": True,
             "result": "1-0",
             "final_status": "Checkmate: White wins",
@@ -129,6 +139,7 @@ def test_save_game_writes_pgn_file(monkeypatch, tmp_path) -> None:
     assert '[Black "Bot_AidanBatyrbekov"]' in saved_text
     assert '[TargetSide "b"]' in saved_text
     assert '[Result "1-0"]' in saved_text
+    assert '[BotDifficulty "Medium - Stockfish level 10"]' in saved_text
     assert '[TimeControl "900+5"]' in saved_text
     assert '[InitialTimeMinutes "15"]' in saved_text
     assert '[IncrementSeconds "5"]' in saved_text
@@ -318,6 +329,41 @@ def test_candidate_moves_returns_ranked_lines(monkeypatch) -> None:
             },
         ],
     }
+
+
+def test_candidate_moves_passes_skill_level_to_stockfish(monkeypatch) -> None:
+    seen: dict[str, int] = {}
+
+    def fake_candidates(
+        self: StockfishEngine,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+        count: int,
+        skill_level: int,
+    ) -> tuple[CandidateMove, ...]:
+        seen["skill_level"] = skill_level
+        return (
+            CandidateMove(
+                rank=1,
+                move=chess.Move.from_uci("e2e4"),
+                san="e4",
+                score_cp=34,
+                mate_in=None,
+                pv=(chess.Move.from_uci("e2e4"),),
+            ),
+        )
+
+    monkeypatch.setattr(StockfishEngine, "candidate_moves", fake_candidates)
+
+    response = client.post(
+        "/engine/candidates",
+        json={"fen": "startpos", "skill_level": 15},
+    )
+
+    assert response.status_code == 200
+    assert seen["skill_level"] == 15
 
 
 def test_style_move_returns_selected_move_and_scored_candidates(monkeypatch) -> None:
