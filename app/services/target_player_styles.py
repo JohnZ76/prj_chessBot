@@ -158,11 +158,10 @@ def _has_side_profile(profile: dict[str, object], side: str) -> bool:
     features = side_profile.get("features")
     if not isinstance(features, dict):
         return bool(side_profile.get("games"))
-    return any(
+    return bool(side_profile.get("games")) or any(
         isinstance(feature, dict)
         and (
-            float(feature.get("weight", 0) or 0) > 0
-            or float(feature.get("confidence", 0) or 0) > 0
+            float(feature.get("confidence", 0) or 0) > 0
             or int(feature.get("samples", 0) or 0) > 0
         )
         for feature in features.values()

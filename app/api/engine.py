@@ -1,7 +1,11 @@
+from datetime import datetime
 from io import StringIO
+from pathlib import Path
+import re
 from typing import Literal
 
 import chess
+import chess.pgn
 from fastapi import APIRouter, Form, HTTPException
 from pydantic import BaseModel, Field
 
@@ -89,6 +93,7 @@ class StyleMoveRequest(CandidateMovesRequest):
 class PlayTurnFromPgnRequest(CandidateMovesRequest):
     player_move: str = Field(min_length=4, max_length=5, description="Player move in UCI notation.")
     pgn_text: str = Field(min_length=1)
+    played_pgn_text: str = ""
     style_profile: StyleProfileRequest | None = None
     style_side: Literal["auto", "white", "black"] = "auto"
     engine_weight: float = Field(default=0.65, ge=0, le=1)
@@ -99,10 +104,25 @@ class PlayTurnFromPgnRequest(CandidateMovesRequest):
 
 class BotTurnFromPgnRequest(CandidateMovesRequest):
     pgn_text: str = Field(min_length=1)
+    played_pgn_text: str = ""
     engine_weight: float = Field(default=0.65, ge=0, le=1)
     style_weight: float = Field(default=0.30, ge=0, le=1)
     random_weight: float = Field(default=0.05, ge=0, le=1)
     random_seed: int | None = None
+
+
+class SaveGameRequest(BaseModel):
+    moves_text: str = Field(min_length=1)
+    player_side: Literal["white", "black"]
+    target_player_name: str = Field(default="Unknown", min_length=1)
+    is_game_over: bool = False
+    result: str = "*"
+    final_status: str = ""
+    time_control_minutes: int | None = Field(default=None, ge=1, le=180)
+    increment_seconds: int | None = Field(default=None, ge=0, le=180)
+    white_remaining_seconds: int | None = Field(default=None, ge=0)
+    black_remaining_seconds: int | None = Field(default=None, ge=0)
+    best_reply_history: list["BestReplyRecord"] = Field(default_factory=list)
 
 
 class BestMoveResponse(BaseModel):
@@ -123,6 +143,31 @@ class CandidateMoveResponse(BaseModel):
 class CandidateMovesResponse(BaseModel):
     fen: str
     candidates: list[CandidateMoveResponse]
+
+
+class BestReplyRecord(BaseModel):
+    bot_move_number: int = Field(ge=1)
+    bot_move: str
+    bot_san: str
+    fen: str
+    side_to_move: Literal["white", "black"]
+    human_move_number: int | None = Field(default=None, ge=1)
+    human_move: str | None = None
+    human_san: str | None = None
+    human_score_cp: int | None = None
+    human_mate_in: int | None = None
+    human_pv: list[str] = Field(default_factory=list)
+    human_rank: int | None = Field(default=None, ge=1)
+    candidates: list[CandidateMoveResponse] = Field(default_factory=list)
+
+
+class PlayerMoveAnalysisResponse(BaseModel):
+    move_number: int = Field(ge=1)
+    move: str
+    san: str
+    score_cp: int | None = None
+    mate_in: int | None = None
+    pv: list[str] = Field(default_factory=list)
 
 
 class FeatureScoreResponse(BaseModel):
@@ -174,9 +219,11 @@ class GameStateResponse(BaseModel):
 class PlayTurnFromPgnResponse(GameStateResponse):
     player_move: str
     player_san: str
+    player_move_analysis: PlayerMoveAnalysisResponse | None = None
     bot_move: str | None = None
     bot_san: str | None = None
     bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
+    opponent_best_replies: BestReplyRecord | None = None
     style_profile: dict[str, object]
 
 
@@ -184,7 +231,15 @@ class BotTurnFromPgnResponse(GameStateResponse):
     bot_move: str | None = None
     bot_san: str | None = None
     bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
+    opponent_best_replies: BestReplyRecord | None = None
     style_profile: dict[str, object]
+
+
+class SaveGameResponse(BaseModel):
+    saved_path: str
+    result: str
+    pgn_text: str
+    best_replies_path: str | None = None
 
 
 def _board_from_fen(fen: str) -> chess.Board:
@@ -197,6 +252,29 @@ def _board_from_fen(fen: str) -> chess.Board:
         raise HTTPException(status_code=422, detail=f"Invalid FEN: {exc}") from exc
 
 
+def _board_from_fen_and_history(fen: str, played_pgn_text: str = "") -> chess.Board:
+    board = _board_from_fen(fen)
+    played_pgn_text = played_pgn_text.strip()
+    if not played_pgn_text:
+        return board
+
+    game = chess.pgn.read_game(StringIO(played_pgn_text))
+    if game is None:
+        raise HTTPException(status_code=422, detail="Played PGN did not contain a valid game.")
+
+    history_board = game.board()
+    try:
+        for move in game.mainline_moves():
+            history_board.push(move)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid played PGN: {exc}") from exc
+
+    if history_board.fen() != board.fen():
+        raise HTTPException(status_code=422, detail="Played PGN history does not match the current FEN.")
+
+    return history_board
+
+
 def _move_from_uci(move_text: str) -> chess.Move:
     try:
         return chess.Move.from_uci(move_text.strip().lower())
@@ -204,8 +282,24 @@ def _move_from_uci(move_text: str) -> chess.Move:
         raise HTTPException(status_code=422, detail=f"Invalid move: {move_text}") from exc
 
 
+def _is_game_finished(board: chess.Board) -> bool:
+    return board.is_game_over(claim_draw=False) or board.is_repetition(3)
+
+
 def _game_state(board: chess.Board) -> GameStateResponse:
-    outcome = board.outcome(claim_draw=True)
+    if board.is_repetition(3):
+        return GameStateResponse(
+            fen=board.fen(),
+            turn="white" if board.turn == chess.WHITE else "black",
+            legal_moves=[move.uci() for move in board.legal_moves],
+            is_check=board.is_check(),
+            is_game_over=True,
+            outcome="threefold_repetition",
+            winner="draw",
+            status="Threefold Repetition: Draw",
+        )
+
+    outcome = board.outcome(claim_draw=False)
     winner: Literal["white", "black", "draw"] | None = None
     if outcome is not None:
         if outcome.winner is None:
@@ -300,6 +394,211 @@ def _profile_for_request(
     if import_result.stats.games == 0:
         raise HTTPException(status_code=422, detail="PGN did not contain any games.")
     return analyze_style(import_result), None
+
+
+def _safe_filename_part(value: str, fallback: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", value.strip()).strip("_")
+    return cleaned or fallback
+
+
+def _normalize_result(result: str, is_game_over: bool, final_status: str = "") -> str:
+    result = result.strip()
+    if result in {"1-0", "0-1", "1/2-1/2"}:
+        return result
+
+    if is_game_over:
+        status = final_status.lower()
+        if "white wins" in status:
+            return "1-0"
+        if "black wins" in status:
+            return "0-1"
+        if "draw" in status or "stalemate" in status:
+            return "1/2-1/2"
+
+    return "*"
+
+
+def _pgn_headers(request: SaveGameRequest, saved_at: datetime, result: str) -> list[str]:
+    target_player = request.target_player_name.strip() or "Unknown"
+    if request.player_side == "white":
+        white = "Human"
+        black = f"Bot_{target_player}"
+    else:
+        white = f"Bot_{target_player}"
+        black = "Human"
+
+    headers = [
+        '[Event "ChessBot game"]',
+        '[Site "?"]',
+        f'[Date "{saved_at:%Y.%m.%d}"]',
+        '[Round "?"]',
+        f'[White "{white}"]',
+        f'[Black "{black}"]',
+        f'[TargetSide "{"b" if request.player_side == "white" else "w"}"]',
+        f'[Result "{result}"]',
+    ]
+    if request.time_control_minutes is not None:
+        initial_seconds = request.time_control_minutes * 60
+        increment_seconds = request.increment_seconds or 0
+        headers.extend(
+            [
+                f'[TimeControl "{initial_seconds}+{increment_seconds}"]',
+                f'[InitialTimeMinutes "{request.time_control_minutes}"]',
+                f'[IncrementSeconds "{increment_seconds}"]',
+            ]
+        )
+    if request.white_remaining_seconds is not None:
+        headers.append(f'[WhiteRemainingTime "{_format_clock_seconds(request.white_remaining_seconds)}"]')
+    if request.black_remaining_seconds is not None:
+        headers.append(f'[BlackRemainingTime "{_format_clock_seconds(request.black_remaining_seconds)}"]')
+    return headers
+
+
+def _moves_text_with_result(moves_text: str, result: str) -> str:
+    moves_text = re.sub(r"\s+(1-0|0-1|1/2-1/2|\*)\s*$", "", moves_text.strip())
+    return f"{moves_text} {result}"
+
+
+def _format_clock_seconds(total_seconds: int) -> str:
+    total_seconds = max(0, total_seconds)
+    hours = total_seconds // 3600
+    minutes = (total_seconds % 3600) // 60
+    seconds = total_seconds % 60
+    return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+
+
+def _to_candidate_response(candidate) -> CandidateMoveResponse:
+    return CandidateMoveResponse(
+        rank=candidate.rank,
+        move=candidate.move.uci(),
+        san=candidate.san,
+        score_cp=candidate.score_cp,
+        mate_in=candidate.mate_in,
+        pv=[move.uci() for move in candidate.pv],
+    )
+
+
+def _best_reply_record(
+    board: chess.Board,
+    *,
+    bot_move_number: int,
+    bot_move: str,
+    bot_san: str,
+    time_limit: float | None,
+    depth: int | None,
+) -> BestReplyRecord | None:
+    if _is_game_finished(board):
+        return None
+
+    engine = StockfishEngine(settings.stockfish_path)
+    try:
+        candidates = engine.candidate_moves(
+            board,
+            time_limit=time_limit or settings.stockfish_time_limit,
+            depth=depth or settings.stockfish_depth,
+            count=3,
+        )
+    except StockfishUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if not candidates:
+        return None
+
+    return BestReplyRecord(
+        bot_move_number=bot_move_number,
+        bot_move=bot_move,
+        bot_san=bot_san,
+        fen=board.fen(),
+        side_to_move="white" if board.turn == chess.WHITE else "black",
+        candidates=[_to_candidate_response(candidate) for candidate in candidates[:3]],
+    )
+
+
+def _player_move_analysis(
+    board: chess.Board,
+    move: chess.Move,
+    *,
+    time_limit: float | None,
+    depth: int | None,
+) -> PlayerMoveAnalysisResponse:
+    engine = StockfishEngine(settings.stockfish_path)
+    try:
+        analysis = engine.analyze_move(
+            board,
+            move,
+            time_limit=time_limit or settings.stockfish_time_limit,
+            depth=depth or settings.stockfish_depth,
+        )
+    except StockfishUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    return PlayerMoveAnalysisResponse(
+        move_number=board.fullmove_number,
+        move=analysis.move.uci(),
+        san=analysis.san,
+        score_cp=analysis.score_cp,
+        mate_in=analysis.mate_in,
+        pv=[move.uci() for move in analysis.pv],
+    )
+
+
+def _format_best_reply_history(records: list[BestReplyRecord]) -> str:
+    lines = [
+        "ChessBot opponent best replies",
+        "Generated when the PGN game was saved.",
+        "",
+    ]
+
+    for record in records:
+        human_move_number = record.human_move_number or record.bot_move_number
+        human_san = record.human_san or "not played before save"
+        human_move = record.human_move or "-"
+        lines.extend(
+            [
+                f"Human move {human_move_number}: {human_san} ({human_move})",
+                f"FEN (before human move): {record.fen}",
+                f"Opponent to move: {record.side_to_move.title()}",
+            ]
+        )
+        if record.human_move is None:
+            lines.extend(
+                [
+                    "Human move engine score: not played before save",
+                    "Actual move rank: not played before save",
+                    "",
+                    "Engine best replies:",
+                ]
+            )
+        else:
+            lines.extend(
+                [
+                    f"Human move engine score: {_format_score(record.human_score_cp, record.human_mate_in)}",
+                    f"Actual move rank: {record.human_rank if record.human_rank is not None else 'outside top 3'}",
+                    "",
+                    "Engine best replies:",
+                ]
+            )
+        if not record.candidates:
+            lines.append("No candidate replies were recorded.")
+        for candidate in record.candidates:
+            pv = " ".join(candidate.pv) if candidate.pv else "-"
+            lines.append(
+                f"{candidate.rank}. {candidate.san} ({candidate.move}) "
+                f"score {_format_score(candidate.score_cp, candidate.mate_in)} pv {pv}"
+            )
+        lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def _format_score(score_cp: int | None, mate_in: int | None) -> str:
+    if mate_in is not None:
+        return f"mate {mate_in}"
+    if score_cp is not None:
+        return f"{score_cp:+d} cp"
+    return "-"
 
 
 def _score_style_move(
@@ -406,14 +705,7 @@ def candidate_moves(request: CandidateMovesRequest) -> CandidateMovesResponse:
     return CandidateMovesResponse(
         fen=board.fen(),
         candidates=[
-            CandidateMoveResponse(
-                rank=candidate.rank,
-                move=candidate.move.uci(),
-                san=candidate.san,
-                score_cp=candidate.score_cp,
-                mate_in=candidate.mate_in,
-                pv=[move.uci() for move in candidate.pv],
-            )
+            _to_candidate_response(candidate)
             for candidate in candidates
         ],
     )
@@ -484,14 +776,20 @@ def style_move_from_pgn(
 
 @router.post("/play-turn/from-pgn", response_model=PlayTurnFromPgnResponse)
 def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnResponse:
-    board = _board_from_fen(request.fen)
-    if board.is_game_over(claim_draw=True):
+    board = _board_from_fen_and_history(request.fen, request.played_pgn_text)
+    if _is_game_finished(board):
         raise HTTPException(status_code=409, detail="Game is already over.")
 
     player_move = _move_from_uci(request.player_move)
     if player_move not in board.legal_moves:
         raise HTTPException(status_code=422, detail=f"Illegal move: {request.player_move}")
 
+    player_move_analysis = _player_move_analysis(
+        board,
+        player_move,
+        time_limit=request.time_limit,
+        depth=request.depth,
+    )
     player_san = board.san(player_move)
     board.push(player_move)
 
@@ -499,8 +797,9 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
     bot_candidates: list[ScoredStyleMoveResponse] = []
     bot_move_uci: str | None = None
     bot_san: str | None = None
+    opponent_best_replies: BestReplyRecord | None = None
 
-    if not board.is_game_over(claim_draw=True):
+    if not _is_game_finished(board):
         bot_response = _score_style_move(
             board,
             profile,
@@ -516,10 +815,19 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
             random_seed=request.random_seed,
         )
         bot_move = chess.Move.from_uci(bot_response.selected_move)
+        bot_move_number = board.fullmove_number
         bot_move_uci = bot_response.selected_move
         bot_san = bot_response.selected_san
         bot_candidates = bot_response.candidates
         board.push(bot_move)
+        opponent_best_replies = _best_reply_record(
+            board,
+            bot_move_number=bot_move_number,
+            bot_move=bot_move_uci,
+            bot_san=bot_san,
+            time_limit=request.time_limit,
+            depth=request.depth,
+        )
 
     state = _game_state(board)
     return PlayTurnFromPgnResponse(
@@ -533,17 +841,19 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
         status=state.status,
         player_move=player_move.uci(),
         player_san=player_san,
+        player_move_analysis=player_move_analysis,
         bot_move=bot_move_uci,
         bot_san=bot_san,
         bot_candidates=bot_candidates,
+        opponent_best_replies=opponent_best_replies,
         style_profile=profile.to_dict(),
     )
 
 
 @router.post("/bot-turn/from-pgn", response_model=BotTurnFromPgnResponse)
 def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
-    board = _board_from_fen(request.fen)
-    if board.is_game_over(claim_draw=True):
+    board = _board_from_fen_and_history(request.fen, request.played_pgn_text)
+    if _is_game_finished(board):
         raise HTTPException(status_code=409, detail="Game is already over.")
 
     profile, active_style_side = _profile_for_request(request.pgn_text)
@@ -562,7 +872,16 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
         random_seed=request.random_seed,
     )
     bot_move = chess.Move.from_uci(bot_response.selected_move)
+    bot_move_number = board.fullmove_number
     board.push(bot_move)
+    opponent_best_replies = _best_reply_record(
+        board,
+        bot_move_number=bot_move_number,
+        bot_move=bot_response.selected_move,
+        bot_san=bot_response.selected_san,
+        time_limit=request.time_limit,
+        depth=request.depth,
+    )
     state = _game_state(board)
 
     return BotTurnFromPgnResponse(
@@ -577,7 +896,43 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
         bot_move=bot_response.selected_move,
         bot_san=bot_response.selected_san,
         bot_candidates=bot_response.candidates,
+        opponent_best_replies=opponent_best_replies,
         style_profile=profile.to_dict(),
+    )
+
+
+@router.post("/games/save", response_model=SaveGameResponse)
+def save_game(request: SaveGameRequest) -> SaveGameResponse:
+    saved_at = datetime.now()
+    result = _normalize_result(request.result, request.is_game_over, request.final_status)
+    target_player = _safe_filename_part(request.target_player_name, "Unknown")
+    player_side = _safe_filename_part(request.player_side, "side")
+    save_dir = Path("game_history") / saved_at.strftime("%Y%m%d")
+    save_dir.mkdir(parents=True, exist_ok=True)
+    save_path = save_dir / f"{target_player}_{player_side}_{saved_at:%Y%m%d_%H%M%S}.pgn"
+
+    moves_text = _moves_text_with_result(request.moves_text, result)
+
+    pgn_lines = _pgn_headers(request, saved_at, result)
+    if request.final_status:
+        pgn_lines.append(f'[Termination "{request.final_status.strip()}"]')
+    pgn_lines.extend(["", moves_text, ""])
+    pgn_text = "\n".join(pgn_lines)
+    save_path.write_text(pgn_text, encoding="utf-8")
+
+    best_replies_path: Path | None = None
+    if request.best_reply_history:
+        best_replies_path = save_path.with_name(f"{save_path.stem}_best_replies.txt")
+        best_replies_path.write_text(
+            _format_best_reply_history(request.best_reply_history),
+            encoding="utf-8",
+        )
+
+    return SaveGameResponse(
+        saved_path=str(save_path),
+        result=result,
+        pgn_text=pgn_text,
+        best_replies_path=str(best_replies_path) if best_replies_path is not None else None,
     )
 
 
