@@ -880,6 +880,42 @@ def test_play_turn_from_pgn_validates_player_move_and_returns_bot_reply(monkeypa
     assert "g1f3" in body["legal_moves"]
 
 
+def test_play_turn_from_pgn_declares_draw_on_threefold_repetition(monkeypatch) -> None:
+    monkeypatch.setattr("app.api.engine.load_active_style_profile", lambda: None)
+
+    board = chess.Board()
+    for move in (
+        "g1f3",
+        "g8f6",
+        "f3g1",
+        "f6g8",
+        "g1f3",
+        "g8f6",
+        "f3g1",
+    ):
+        board.push(chess.Move.from_uci(move))
+
+    response = client.post(
+        "/engine/play-turn/from-pgn",
+        json={
+            "fen": board.fen(),
+            "played_pgn_text": "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1",
+            "player_move": "f6g8",
+            "pgn_text": '[Event "Style"]\n[Result "*"]\n\n1. e4 e5 *',
+            "count": 5,
+        },
+    )
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["is_game_over"] is True
+    assert body["outcome"] == "threefold_repetition"
+    assert body["winner"] == "draw"
+    assert body["status"] == "Threefold Repetition: Draw"
+    assert body["player_san"] == "Ng8"
+    assert body["bot_move"] is None
+
+
 def test_play_turn_from_pgn_can_use_precomputed_style_profile(monkeypatch) -> None:
     monkeypatch.setattr("app.api.engine.load_active_style_profile", lambda: None)
 

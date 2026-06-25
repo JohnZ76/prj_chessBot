@@ -1090,6 +1090,7 @@ def home() -> str:
         fen: game.fen,
         player_move: move,
         pgn_text: document.querySelector("#pgn-text").value,
+        played_pgn_text: pgnMoveListEl.value,
         count: Number(document.querySelector("#count").value),
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),
@@ -1162,6 +1163,7 @@ def home() -> str:
       const payload = {
         fen: game.fen,
         pgn_text: document.querySelector("#pgn-text").value,
+        played_pgn_text: pgnMoveListEl.value,
         count: Number(document.querySelector("#count").value),
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),

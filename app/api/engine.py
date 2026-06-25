@@ -5,6 +5,7 @@ import re
 from typing import Literal
 
 import chess
+import chess.pgn
 from fastapi import APIRouter, Form, HTTPException
 from pydantic import BaseModel, Field
 
@@ -92,6 +93,7 @@ class StyleMoveRequest(CandidateMovesRequest):
 class PlayTurnFromPgnRequest(CandidateMovesRequest):
     player_move: str = Field(min_length=4, max_length=5, description="Player move in UCI notation.")
     pgn_text: str = Field(min_length=1)
+    played_pgn_text: str = ""
     style_profile: StyleProfileRequest | None = None
     style_side: Literal["auto", "white", "black"] = "auto"
     engine_weight: float = Field(default=0.65, ge=0, le=1)
@@ -102,6 +104,7 @@ class PlayTurnFromPgnRequest(CandidateMovesRequest):
 
 class BotTurnFromPgnRequest(CandidateMovesRequest):
     pgn_text: str = Field(min_length=1)
+    played_pgn_text: str = ""
     engine_weight: float = Field(default=0.65, ge=0, le=1)
     style_weight: float = Field(default=0.30, ge=0, le=1)
     random_weight: float = Field(default=0.05, ge=0, le=1)
@@ -249,6 +252,29 @@ def _board_from_fen(fen: str) -> chess.Board:
         raise HTTPException(status_code=422, detail=f"Invalid FEN: {exc}") from exc
 
 
+def _board_from_fen_and_history(fen: str, played_pgn_text: str = "") -> chess.Board:
+    board = _board_from_fen(fen)
+    played_pgn_text = played_pgn_text.strip()
+    if not played_pgn_text:
+        return board
+
+    game = chess.pgn.read_game(StringIO(played_pgn_text))
+    if game is None:
+        raise HTTPException(status_code=422, detail="Played PGN did not contain a valid game.")
+
+    history_board = game.board()
+    try:
+        for move in game.mainline_moves():
+            history_board.push(move)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid played PGN: {exc}") from exc
+
+    if history_board.fen() != board.fen():
+        raise HTTPException(status_code=422, detail="Played PGN history does not match the current FEN.")
+
+    return history_board
+
+
 def _move_from_uci(move_text: str) -> chess.Move:
     try:
         return chess.Move.from_uci(move_text.strip().lower())
@@ -256,8 +282,24 @@ def _move_from_uci(move_text: str) -> chess.Move:
         raise HTTPException(status_code=422, detail=f"Invalid move: {move_text}") from exc
 
 
+def _is_game_finished(board: chess.Board) -> bool:
+    return board.is_game_over(claim_draw=False) or board.is_repetition(3)
+
+
 def _game_state(board: chess.Board) -> GameStateResponse:
-    outcome = board.outcome(claim_draw=True)
+    if board.is_repetition(3):
+        return GameStateResponse(
+            fen=board.fen(),
+            turn="white" if board.turn == chess.WHITE else "black",
+            legal_moves=[move.uci() for move in board.legal_moves],
+            is_check=board.is_check(),
+            is_game_over=True,
+            outcome="threefold_repetition",
+            winner="draw",
+            status="Threefold Repetition: Draw",
+        )
+
+    outcome = board.outcome(claim_draw=False)
     winner: Literal["white", "black", "draw"] | None = None
     if outcome is not None:
         if outcome.winner is None:
@@ -445,7 +487,7 @@ def _best_reply_record(
     time_limit: float | None,
     depth: int | None,
 ) -> BestReplyRecord | None:
-    if board.is_game_over(claim_draw=True):
+    if _is_game_finished(board):
         return None
 
     engine = StockfishEngine(settings.stockfish_path)
@@ -734,8 +776,8 @@ def style_move_from_pgn(
 
 @router.post("/play-turn/from-pgn", response_model=PlayTurnFromPgnResponse)
 def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnResponse:
-    board = _board_from_fen(request.fen)
-    if board.is_game_over(claim_draw=True):
+    board = _board_from_fen_and_history(request.fen, request.played_pgn_text)
+    if _is_game_finished(board):
         raise HTTPException(status_code=409, detail="Game is already over.")
 
     player_move = _move_from_uci(request.player_move)
@@ -757,7 +799,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
     bot_san: str | None = None
     opponent_best_replies: BestReplyRecord | None = None
 
-    if not board.is_game_over(claim_draw=True):
+    if not _is_game_finished(board):
         bot_response = _score_style_move(
             board,
             profile,
@@ -810,8 +852,8 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
 
 @router.post("/bot-turn/from-pgn", response_model=BotTurnFromPgnResponse)
 def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
-    board = _board_from_fen(request.fen)
-    if board.is_game_over(claim_draw=True):
+    board = _board_from_fen_and_history(request.fen, request.played_pgn_text)
+    if _is_game_finished(board):
         raise HTTPException(status_code=409, detail="Game is already over.")
 
     profile, active_style_side = _profile_for_request(request.pgn_text)
