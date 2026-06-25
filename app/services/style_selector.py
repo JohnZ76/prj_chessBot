@@ -79,6 +79,7 @@ def score_style_moves(
     style_profile = _as_style_profile(profile)
     normalized_weights = weights.normalized()
     rng = Random(random_seed)
+    candidates = _tactically_safe_candidates(candidates)
     engine_scores = _engine_scores(candidates)
     side = _resolve_style_side(board, style_side)
     side_profile = _with_feature_profile(style_profile.by_side[side])
@@ -136,6 +137,26 @@ def _engine_scores(candidates: tuple[CandidateMove, ...]) -> tuple[float, ...]:
     values = tuple(_engine_value(candidate) for candidate in candidates)
     highest = max(values)
     return tuple(max(0.0, 1.0 - (highest - value) / 200) for value in values)
+
+
+def _tactically_safe_candidates(candidates: tuple[CandidateMove, ...]) -> tuple[CandidateMove, ...]:
+    winning_mates = tuple(candidate for candidate in candidates if _is_winning_mate(candidate))
+    if winning_mates:
+        return winning_mates
+
+    mate_avoiders = tuple(candidate for candidate in candidates if not _is_losing_mate(candidate))
+    if mate_avoiders:
+        return mate_avoiders
+
+    return candidates
+
+
+def _is_winning_mate(candidate: CandidateMove) -> bool:
+    return candidate.mate_in is not None and candidate.mate_in > 0
+
+
+def _is_losing_mate(candidate: CandidateMove) -> bool:
+    return candidate.mate_in is not None and candidate.mate_in < 0
 
 
 def _engine_value(candidate: CandidateMove) -> int:

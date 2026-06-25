@@ -125,6 +125,68 @@ def test_score_style_moves_can_force_white_profile_for_black_to_move() -> None:
     assert forced_white[0].style_side == "white"
 
 
+def test_score_style_moves_does_not_abandon_winning_mate() -> None:
+    board = chess.Board()
+    candidates = (
+        CandidateMove(
+            rank=1,
+            move=chess.Move.from_uci("d2d4"),
+            san="d4",
+            score_cp=None,
+            mate_in=2,
+            pv=(chess.Move.from_uci("d2d4"),),
+        ),
+        CandidateMove(
+            rank=2,
+            move=chess.Move.from_uci("e2e4"),
+            san="e4",
+            score_cp=900,
+            mate_in=None,
+            pv=(chess.Move.from_uci("e2e4"),),
+        ),
+    )
+
+    scored = score_style_moves(
+        board,
+        candidates,
+        _style_profile(first_moves={"e4": 10}),
+        weights=StyleWeights(engine=0, style=1, randomness=0),
+    )
+
+    assert [item.candidate.move for item in scored] == [chess.Move.from_uci("d2d4")]
+
+
+def test_score_style_moves_avoids_losing_mate_when_possible() -> None:
+    board = chess.Board()
+    candidates = (
+        CandidateMove(
+            rank=1,
+            move=chess.Move.from_uci("d2d4"),
+            san="d4",
+            score_cp=None,
+            mate_in=-2,
+            pv=(chess.Move.from_uci("d2d4"),),
+        ),
+        CandidateMove(
+            rank=2,
+            move=chess.Move.from_uci("e2e4"),
+            san="e4",
+            score_cp=-500,
+            mate_in=None,
+            pv=(chess.Move.from_uci("e2e4"),),
+        ),
+    )
+
+    scored = score_style_moves(
+        board,
+        candidates,
+        _style_profile(first_moves={"d4": 10}),
+        weights=StyleWeights(engine=0, style=1, randomness=0),
+    )
+
+    assert [item.candidate.move for item in scored] == [chess.Move.from_uci("e2e4")]
+
+
 def _style_profile(first_moves: dict[str, int]) -> StyleProfile:
     side = _side_profile(first_moves)
     return StyleProfile(
