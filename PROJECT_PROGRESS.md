@@ -1,8 +1,21 @@
 # ChessBot Project Progress
 
-Last updated: 2026-06-20
+Last updated: 2026-08-28
 
 This document is the working progress record for future development. It should be read before planning or implementing later versions so the project state, version goals, and design decisions remain clear.
+
+## Handoff Index
+
+Temporary China-accessible AI coding tool: TRAE CN / TraeCode + TraeWork.
+
+Before any AI tool changes the project, it should read:
+
+- `AGENTS.md`
+- `HANDOFF.md`
+- `PROJECT_PROGRESS.md`
+- `README.md`
+
+The handoff baseline commit is `58e5eda`. Normal gameplay is local: Stockfish generates candidate moves, local code scores style, and target-player JSON profiles guide selection. OpenAI/Gemini/mock providers are optional PGN-to-style-profile tools only; they are not part of the normal move loop.
 
 ## Current Status
 
