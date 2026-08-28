@@ -13,8 +13,11 @@ __pycache__/
 *.updated.tmp.docx
 
 chessbot.egg-info/
+build/
+dist/
 rendered_progress_doc*/
 games/style_profiles/
+game_history/
 temp/
 
 uvicorn-*.out.log

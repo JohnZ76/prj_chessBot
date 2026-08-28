@@ -1,0 +1,330 @@
+{
+"player_name": "JadenChi",
+"source_files": [
+"JadenChi_as_black.txt",
+"JadenChi_as_white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 10,
+"target_positions": 396,
+"white_games": 4,
+"black_games": 6
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.9,
+"capture_when_available": 0.34,
+"queen_trade": 0.28,
+"castling": 0.92,
+"simplification": 0.35,
+"complexity": 0.72,
+"king_attack": 0.78,
+"piece_activity": 0.76,
+"material_risk": 0.6,
+"center_control": 0.74,
+"checking_move": 0.7,
+"threat_creation": 0.8
+},
+"feature_weights": {
+"opening_first_move": 0.82,
+"capture_when_available": 0.65,
+"queen_trade": 0.35,
+"castling": 0.75,
+"simplification": 0.55,
+"complexity": 0.78,
+"king_attack": 0.78,
+"piece_activity": 0.76,
+"material_risk": 0.6,
+"center_control": 0.72,
+"checking_move": 0.66,
+"threat_creation": 0.82
+},
+"style_summary": "As White, JadenChi is a fixed 1.e4 player who castles reliably, keeps tension rather than automatically capturing, and often converts central space into direct threats and king-side pressure.",
+"preferred_plans": [
+"Open with 1.e4 and develop quickly with Nf3, d4 or c3 structures.",
+"Castle early, then use active queen, rook, and minor-piece moves to build threats.",
+"Keep central tension when captures are not tactically necessary.",
+"Use checks, passed pawns, and direct king-zone pressure when the position opens."
+],
+"avoidances": [
+"Do not trade queens early without a concrete tactical or endgame reason.",
+"Do not simplify automatically; preserve attacking chances and piece activity.",
+"Do not play slow, passive piece placements when a direct threat is available."
+],
+"calibration_notes": [
+"White opening preference is smoothed from 4/4 games beginning with 1.e4; the bot should strongly prefer 1.e4 but not treat the sample as exhaustive.",
+"Checking_move and threat_creation are calibrated high because the white games contain many forcing checks and king-zone threats, especially in the tactical attacking game.",
+"Capture_when_available is kept low because JadenChi often declined available captures and maintained tension."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.48,
+"capture_when_available": 0.28,
+"queen_trade": 0.25,
+"castling": 0.96,
+"simplification": 0.35,
+"complexity": 0.76,
+"king_attack": 0.42,
+"piece_activity": 0.66,
+"material_risk": 0.44,
+"center_control": 0.78,
+"checking_move": 0.25,
+"threat_creation": 0.56
+},
+"feature_weights": {
+"opening_first_move": 0.55,
+"capture_when_available": 0.68,
+"queen_trade": 0.3,
+"castling": 0.86,
+"simplification": 0.58,
+"complexity": 0.82,
+"king_attack": 0.52,
+"piece_activity": 0.68,
+"material_risk": 0.5,
+"center_control": 0.76,
+"checking_move": 0.4,
+"threat_creation": 0.6
+},
+"style_summary": "As Black, JadenChi is more system-flexible: he castles kingside consistently, fights for central control with ...d5 or ...e5 setups, often uses ...g6/...Bg7 structures, and tends to maintain complexity rather than simplify.",
+"preferred_plans": [
+"Castle kingside in almost every game.",
+"Use solid central setups with ...d5, ...e5, ...c5, or ...g6/...Bg7 depending on White's first move.",
+"Keep tension and avoid resolving captures too early.",
+"Seek active piece posts and counterplay before launching direct checks."
+],
+"avoidances": [
+"Do not over-prioritize immediate checking attacks as Black.",
+"Do not force queen trades unless they clearly solve a defensive or material problem.",
+"Do not collapse into passive defense; maintain central and piece activity."
+],
+"calibration_notes": [
+"Black opening_first_move is deliberately moderate because the six black games used several first moves: ...e5, ...d5, ...g6, and ...c5.",
+"Castling is calibrated very high because all six black games included kingside castling.",
+"King_attack and checking_move are lower than White because Black created fewer direct checks and king-zone attacks, despite maintaining active counterplay."
+]
+}
+},
+"combined_profile": {
+"games": 10,
+"positions": 396,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 4,
+"opening": {
+"first_moves": {
+"e4": 4
+},
+"lines": {
+"e4_Nf3_c3_Be2_O-O_d3": 1,
+"e4_Nf3_d4_Nxd4_Nc3_Be3": 1,
+"e4_Nf3_d4_Nxd4_Nc3_Nxc6": 1,
+"e4_Nf3_d4_dxe5_Be3_fxe3": 1
+}
+},
+"castling": {
+"kingside": 3,
+"queenside": 1,
+"uncastled": 0,
+"average_castle_ply": 20.5
+},
+"tendencies": {
+"played_moves": 184,
+"captures": 40,
+"capture_opportunities": 128,
+"captures_when_available": 40,
+"queen_trades": 3,
+"capture_rate": 0.217,
+"capture_when_available_rate": 0.313,
+"queen_trade_rate": 0.016
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.95,
+"weight": 0.75,
+"confidence": 0.7,
+"samples": 4
+},
+"capture_when_available": {
+"profile_value": 0.31,
+"weight": 0.62,
+"confidence": 0.82,
+"samples": 128
+},
+"queen_trade": {
+"profile_value": 0.32,
+"weight": 0.24,
+"confidence": 0.34,
+"samples": 3
+},
+"castling": {
+"profile_value": 0.95,
+"weight": 0.75,
+"confidence": 0.82,
+"samples": 4
+},
+"simplification": {
+"profile_value": 0.38,
+"weight": 0.55,
+"confidence": 0.72,
+"samples": 40
+},
+"complexity": {
+"profile_value": 0.69,
+"weight": 0.76,
+"confidence": 0.82,
+"samples": 128
+},
+"king_attack": {
+"profile_value": 0.78,
+"weight": 0.72,
+"confidence": 0.75,
+"samples": 184
+},
+"piece_activity": {
+"profile_value": 0.74,
+"weight": 0.7,
+"confidence": 0.72,
+"samples": 184
+},
+"material_risk": {
+"profile_value": 0.58,
+"weight": 0.46,
+"confidence": 0.52,
+"samples": 184
+},
+"center_control": {
+"profile_value": 0.72,
+"weight": 0.68,
+"confidence": 0.75,
+"samples": 184
+},
+"checking_move": {
+"profile_value": 0.74,
+"weight": 0.67,
+"confidence": 0.7,
+"samples": 184
+},
+"threat_creation": {
+"profile_value": 0.78,
+"weight": 0.7,
+"confidence": 0.74,
+"samples": 184
+}
+}
+},
+"black": {
+"games": 6,
+"opening": {
+"first_moves": {
+"e5": 2,
+"d5": 2,
+"g6": 1,
+"c5": 1
+},
+"lines": {
+"e5_Nc6_Nf6_Be7_d6_Bd7": 1,
+"d5_c6_Nf6_cxd5_e6_dxe4": 1,
+"g6_Bg7_Nf6_d5_O-O_c6": 1,
+"c5_g6_Bg7_d5_Nc6_Nf6": 1,
+"d5_h6_Nf6_Bf5_Nbd7_e6": 1,
+"e5_exd4_d6_Nf6_g6_Bg7": 1
+}
+},
+"castling": {
+"kingside": 6,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 16.0
+},
+"tendencies": {
+"played_moves": 212,
+"captures": 41,
+"capture_opportunities": 160,
+"captures_when_available": 41,
+"queen_trades": 2,
+"capture_rate": 0.193,
+"capture_when_available_rate": 0.256,
+"queen_trade_rate": 0.009
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.43,
+"weight": 0.45,
+"confidence": 0.72,
+"samples": 6
+},
+"capture_when_available": {
+"profile_value": 0.26,
+"weight": 0.65,
+"confidence": 0.86,
+"samples": 160
+},
+"queen_trade": {
+"profile_value": 0.26,
+"weight": 0.22,
+"confidence": 0.3,
+"samples": 2
+},
+"castling": {
+"profile_value": 1.0,
+"weight": 0.85,
+"confidence": 0.9,
+"samples": 6
+},
+"simplification": {
+"profile_value": 0.34,
+"weight": 0.56,
+"confidence": 0.75,
+"samples": 41
+},
+"complexity": {
+"profile_value": 0.75,
+"weight": 0.8,
+"confidence": 0.86,
+"samples": 160
+},
+"king_attack": {
+"profile_value": 0.4,
+"weight": 0.45,
+"confidence": 0.68,
+"samples": 212
+},
+"piece_activity": {
+"profile_value": 0.64,
+"weight": 0.62,
+"confidence": 0.74,
+"samples": 212
+},
+"material_risk": {
+"profile_value": 0.43,
+"weight": 0.42,
+"confidence": 0.5,
+"samples": 212
+},
+"center_control": {
+"profile_value": 0.78,
+"weight": 0.72,
+"confidence": 0.8,
+"samples": 212
+},
+"checking_move": {
+"profile_value": 0.22,
+"weight": 0.32,
+"confidence": 0.7,
+"samples": 212
+},
+"threat_creation": {
+"profile_value": 0.55,
+"weight": 0.58,
+"confidence": 0.75,
+"samples": 212
+}
+}
+}
+}
+}
+}

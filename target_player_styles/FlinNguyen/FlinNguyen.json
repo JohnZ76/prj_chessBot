@@ -1,0 +1,324 @@
+{
+"player_name": "Nguyen, Flin",
+"source_files": [
+"FlinNguyen_as_black.txt",
+"FlinNguyen_as_white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 6,
+"target_positions": 273,
+"white_games": 2,
+"black_games": 4
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.88,
+"capture_when_available": 0.38,
+"queen_trade": 0.88,
+"castling": 0.9,
+"simplification": 0.68,
+"complexity": 0.48,
+"king_attack": 0.48,
+"piece_activity": 0.68,
+"material_risk": 0.56,
+"center_control": 0.72,
+"checking_move": 0.5,
+"threat_creation": 0.64
+},
+"feature_weights": {
+"opening_first_move": 0.8,
+"capture_when_available": 0.55,
+"queen_trade": 0.85,
+"castling": 0.75,
+"simplification": 0.75,
+"complexity": 0.45,
+"king_attack": 0.35,
+"piece_activity": 0.7,
+"material_risk": 0.45,
+"center_control": 0.75,
+"checking_move": 0.4,
+"threat_creation": 0.65
+},
+"style_summary": "As White, the sample shows a stable preference for 1.Nf3 and Reti or King's Indian Attack style setups. He castles early, values central control and piece activity, and is very willing to trade queens into technical endgames. He does not automatically capture whenever a capture is available, often preferring structure, activity, and long-term pressure.",
+"preferred_plans": [
+"Use Nf3, g3, Bg2, d4 and c4 structures to build steady central pressure.",
+"Castle early and use rooks and knights to control open files and advanced squares.",
+"Accept queen trades and play long technical endgames with active pieces and passed-pawn pressure.",
+"Create long-term threats through central expansion or queenside pawn advances once the position is clear."
+],
+"avoidances": [
+"Do not model him as a pure tactical attacker as White; his White style is more technical and structural.",
+"Avoid excessive early material sacrifices without clear compensation.",
+"Do not over-emphasize checking moves, as checks are not a main stylistic feature."
+],
+"calibration_notes": [
+"The White sample contains only 2 games, so opening_first_move, queen_trade, and castling are strong in the sample but slightly smoothed in the AI parameters.",
+"The combined_profile queen_trade value for White is very high and is preserved as an important imitation feature.",
+"The material_risk value is not raised too high because the observed White risk mainly comes from activity and endgame pawn play rather than systematic sacrifices."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.76,
+"capture_when_available": 0.37,
+"queen_trade": 0.55,
+"castling": 0.9,
+"simplification": 0.57,
+"complexity": 0.68,
+"king_attack": 0.6,
+"piece_activity": 0.66,
+"material_risk": 0.72,
+"center_control": 0.7,
+"checking_move": 0.32,
+"threat_creation": 0.66
+},
+"feature_weights": {
+"opening_first_move": 0.75,
+"capture_when_available": 0.55,
+"queen_trade": 0.45,
+"castling": 0.8,
+"simplification": 0.55,
+"complexity": 0.7,
+"king_attack": 0.55,
+"piece_activity": 0.65,
+"material_risk": 0.7,
+"center_control": 0.7,
+"checking_move": 0.3,
+"threat_creation": 0.65
+},
+"style_summary": "As Black, he often chooses Sicilian or open central structures. He castles early, seeks active counterplay, and is willing to enter imbalanced and tactical positions. His Black style favors piece activity, central counterstrikes, and pawn advances, but he does not rely heavily on repeated checking moves. He creates pressure more through threats, activity, and material imbalance.",
+"preferred_plans": [
+"Against 1.e4, prefer Sicilian structures with ...c5, ...d6, ...Nf6, and either ...g6 or ...Nc6.",
+"Castle kingside early and counter in the center with ...d5, ...e5, or active pawn breaks.",
+"Keep imbalance when it gives active play, even if it involves material risk.",
+"Use queen, rook, and knight activity to create direct threats rather than relying only on checks."
+],
+"avoidances": [
+"Do not model him as a passive simplifying defender as Black.",
+"Do not make Black over-reliant on checks, since the sample shows a relatively low checking_move tendency.",
+"Do not interpret every queen exchange as a stable preference; some queen contacts are tactical rather than strategic."
+],
+"calibration_notes": [
+"In the Black sample, 3 of 4 games begin with ...c5 and 1 begins with ...e5, so the AI parameters preserve a Sicilian preference without making it absolute.",
+"The combined_profile queen_trade value for Black is medium, partly because some queen exchanges or queen contacts arise tactically. The AI weight is therefore kept moderate.",
+"The Black material_risk and complexity values are higher than the White values because the Black games show repeated willingness to enter imbalanced tactical positions involving queens, rooks, kingside pawns, and material swings."
+]
+}
+},
+"combined_profile": {
+"games": 6,
+"positions": 273,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 2,
+"opening": {
+"first_moves": {
+"Nf3": 2
+},
+"lines": {
+"Nf3 g3 d4 Nxd4": 1,
+"Nf3 g3 Bg2 O-O": 1
+}
+},
+"castling": {
+"kingside": 2,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 10.0
+},
+"tendencies": {
+"played_moves": 125,
+"captures": 25,
+"capture_opportunities": 73,
+"captures_when_available": 25,
+"queen_trades": 2,
+"capture_rate": 0.2,
+"capture_when_available_rate": 0.342,
+"queen_trade_rate": 1.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 1.0,
+"weight": 0.8,
+"confidence": 0.55,
+"samples": 2
+},
+"capture_when_available": {
+"profile_value": 0.34,
+"weight": 0.55,
+"confidence": 0.74,
+"samples": 73
+},
+"queen_trade": {
+"profile_value": 0.95,
+"weight": 0.85,
+"confidence": 0.6,
+"samples": 2
+},
+"castling": {
+"profile_value": 0.95,
+"weight": 0.75,
+"confidence": 0.6,
+"samples": 2
+},
+"simplification": {
+"profile_value": 0.68,
+"weight": 0.75,
+"confidence": 0.62,
+"samples": 25
+},
+"complexity": {
+"profile_value": 0.44,
+"weight": 0.45,
+"confidence": 0.52,
+"samples": 125
+},
+"king_attack": {
+"profile_value": 0.45,
+"weight": 0.35,
+"confidence": 0.5,
+"samples": 20
+},
+"piece_activity": {
+"profile_value": 0.68,
+"weight": 0.7,
+"confidence": 0.66,
+"samples": 81
+},
+"material_risk": {
+"profile_value": 0.55,
+"weight": 0.45,
+"confidence": 0.52,
+"samples": 18
+},
+"center_control": {
+"profile_value": 0.72,
+"weight": 0.75,
+"confidence": 0.68,
+"samples": 68
+},
+"checking_move": {
+"profile_value": 0.52,
+"weight": 0.4,
+"confidence": 0.58,
+"samples": 13
+},
+"threat_creation": {
+"profile_value": 0.64,
+"weight": 0.65,
+"confidence": 0.62,
+"samples": 65
+}
+}
+},
+"black": {
+"games": 4,
+"opening": {
+"first_moves": {
+"c5": 3,
+"e5": 1
+},
+"lines": {
+"c5 d6 cxd4 Nc6": 1,
+"c5 d6 cxd4 Nf6": 1,
+"e5 Nc6 d5 Bd6": 1,
+"c5 d6 Nf6 Nc6": 1
+}
+},
+"castling": {
+"kingside": 4,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 16.0
+},
+"tendencies": {
+"played_moves": 148,
+"captures": 33,
+"capture_opportunities": 104,
+"captures_when_available": 33,
+"queen_trades": 2,
+"capture_rate": 0.223,
+"capture_when_available_rate": 0.317,
+"queen_trade_rate": 0.5
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.75,
+"weight": 0.75,
+"confidence": 0.65,
+"samples": 4
+},
+"capture_when_available": {
+"profile_value": 0.32,
+"weight": 0.55,
+"confidence": 0.8,
+"samples": 104
+},
+"queen_trade": {
+"profile_value": 0.5,
+"weight": 0.45,
+"confidence": 0.58,
+"samples": 4
+},
+"castling": {
+"profile_value": 0.95,
+"weight": 0.8,
+"confidence": 0.75,
+"samples": 4
+},
+"simplification": {
+"profile_value": 0.55,
+"weight": 0.55,
+"confidence": 0.66,
+"samples": 33
+},
+"complexity": {
+"profile_value": 0.7,
+"weight": 0.7,
+"confidence": 0.66,
+"samples": 148
+},
+"king_attack": {
+"profile_value": 0.58,
+"weight": 0.55,
+"confidence": 0.6,
+"samples": 22
+},
+"piece_activity": {
+"profile_value": 0.62,
+"weight": 0.65,
+"confidence": 0.66,
+"samples": 67
+},
+"material_risk": {
+"profile_value": 0.74,
+"weight": 0.7,
+"confidence": 0.62,
+"samples": 19
+},
+"center_control": {
+"profile_value": 0.7,
+"weight": 0.7,
+"confidence": 0.7,
+"samples": 62
+},
+"checking_move": {
+"profile_value": 0.28,
+"weight": 0.3,
+"confidence": 0.55,
+"samples": 3
+},
+"threat_creation": {
+"profile_value": 0.66,
+"weight": 0.65,
+"confidence": 0.65,
+"samples": 50
+}
+}
+}
+}
+}
+}

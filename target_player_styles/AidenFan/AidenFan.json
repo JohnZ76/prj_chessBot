@@ -1,0 +1,333 @@
+{
+"player_name": "AidenFan",
+"source_files": [
+"AidenFan_as_black.txt",
+"AidenFan_as_white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 6,
+"target_positions": 198,
+"white_games": 3,
+"black_games": 3
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.96,
+"capture_when_available": 0.43,
+"queen_trade": 0.69,
+"castling": 0.67,
+"simplification": 0.73,
+"complexity": 0.5,
+"king_attack": 0.43,
+"piece_activity": 0.66,
+"material_risk": 0.48,
+"center_control": 0.8,
+"checking_move": 0.31,
+"threat_creation": 0.64
+},
+"feature_weights": {
+"opening_first_move": 0.92,
+"capture_when_available": 0.45,
+"queen_trade": 0.72,
+"castling": 0.63,
+"simplification": 0.78,
+"complexity": 0.52,
+"king_attack": 0.42,
+"piece_activity": 0.66,
+"material_risk": 0.5,
+"center_control": 0.84,
+"checking_move": 0.3,
+"threat_creation": 0.62
+},
+"style_summary": "As White, AidenFan should be modeled as a stable 1.e4 player with strong central control, willingness to simplify, and comfort entering technical queenless or semi-simplified middlegames. His Black games are blended into the White model as general style evidence: he is not a pure attacking player, prefers practical central play, accepts moderate structural or material risk, and uses active pieces to create pressure rather than relying on continuous direct king attacks.",
+"preferred_plans": [
+"Open reliably with 1.e4 and aim for a classical central structure with d4 when possible.",
+"Use early bishop activity such as Bb5+, Be3, or Bf4 to provoke defensive concessions.",
+"Accept queen trades or minor-piece exchanges when the resulting position remains structurally clear.",
+"Keep enough tension to preserve active-piece chances instead of simplifying everything automatically.",
+"Use central space, knight outposts, and open files to create positional threats.",
+"Allow moderate structural or material risk when it supports central control or piece activity."
+],
+"avoidances": [
+"Avoid modeling him as a reckless attacking player.",
+"Avoid making him capture automatically whenever a capture is available.",
+"Avoid excessive early simplification if it gives away central pressure or active-piece play.",
+"Avoid random pawn storms; his threats usually come from center and piece coordination."
+],
+"calibration_notes": [
+"White games remain the main source for the White model, weighted approximately 75 percent, because Samuel will face AidenFan playing White.",
+"Black games are blended at approximately 25 percent only for transferable style traits: central control, simplification tendency, moderate risk tolerance, and practical piece activity.",
+"opening_first_move is almost entirely based on the White sample and remains very high because all sampled White games began with 1.e4.",
+"simplification and queen_trade remain high because the White games show comfort with queenless or reduced-material positions, and the Black games do not contradict this practical style.",
+"complexity is raised from the earlier White-only estimate because the Black games show he can tolerate unclear structures and does not always seek immediate liquidation.",
+"material_risk is raised from the earlier White-only estimate because the Black games show some willingness to accept king-safety or structural risk for activity.",
+"king_attack and checking_move remain relatively low because neither side sample supports modeling him as a direct attack-first player."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.36,
+"capture_when_available": 0.42,
+"queen_trade": 0.25,
+"castling": 0.62,
+"simplification": 0.57,
+"complexity": 0.52,
+"king_attack": 0.32,
+"piece_activity": 0.56,
+"material_risk": 0.5,
+"center_control": 0.61,
+"checking_move": 0.27,
+"threat_creation": 0.53
+},
+"feature_weights": {
+"opening_first_move": 0.25,
+"capture_when_available": 0.42,
+"queen_trade": 0.35,
+"castling": 0.6,
+"simplification": 0.55,
+"complexity": 0.5,
+"king_attack": 0.35,
+"piece_activity": 0.55,
+"material_risk": 0.45,
+"center_control": 0.62,
+"checking_move": 0.25,
+"threat_creation": 0.48
+},
+"style_summary": "As Black, AidenFan shows varied first-move choices, using Sicilian, French, and d5 structures rather than one fixed system. The style is moderately solid and central, with frequent development and piece exchanges, but not much direct king hunting. He sometimes accepts structural or king-safety risk when trying to win material or activate rooks.",
+"preferred_plans": [
+"Use flexible central replies such as c5, e6-d5, or d5 depending on White's setup.",
+"Develop naturally and challenge White's center with c5 or d5 breaks.",
+"Exchange minor pieces when it reduces White's attacking chances.",
+"Use rooks actively on open files, especially the c-file.",
+"Choose practical defensive moves over speculative attacks."
+],
+"avoidances": [
+"Avoid relying on a single Black opening repertoire because the sample shows variety.",
+"Avoid premature king exposure unless it wins material or neutralizes threats.",
+"Avoid forcing queen trades as Black; the sample does not show a strong Black queen-trade habit."
+],
+"calibration_notes": [
+"Black opening_first_move is kept low because the three Black games used three different first replies: c5, e6, and d5.",
+"Black queen_trade is calibrated above the raw zero only because the player's White games show comfort with queenless positions, but the Black sample itself does not show queen trades.",
+"Black center_control and simplification are smoothed slightly upward from the raw Black sample because the player's overall style is central and exchange-friendly."
+]
+}
+},
+"combined_profile": {
+"games": 6,
+"positions": 198,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 3,
+"opening": {
+"first_moves": {
+"e4": 3
+},
+"lines": {
+"1.e4 c6 2.d4 d5 3.exd5 cxd5 4.Nf3 Nf6": 1,
+"1.e4 d6 2.d4 Nf6 3.Nc3 Nbd7 4.Be3 e5": 1,
+"1.e4 c5 2.Nf3 d6 3.Bb5+ Nd7 4.O-O Nf6": 1
+}
+},
+"castling": {
+"kingside": 2,
+"queenside": 0,
+"uncastled": 1,
+"average_castle_ply": 12.0
+},
+"tendencies": {
+"played_moves": 111,
+"captures": 22,
+"capture_opportunities": 80,
+"captures_when_available": 22,
+"queen_trades": 2,
+"capture_rate": 0.198,
+"capture_when_available_rate": 0.275,
+"queen_trade_rate": 0.667
+},
+"features": {
+"opening_first_move": {
+"profile_value": 1.0,
+"weight": 0.85,
+"confidence": 0.55,
+"samples": 3
+},
+"capture_when_available": {
+"profile_value": 0.42,
+"weight": 0.45,
+"confidence": 0.68,
+"samples": 80
+},
+"queen_trade": {
+"profile_value": 0.72,
+"weight": 0.7,
+"confidence": 0.5,
+"samples": 3
+},
+"castling": {
+"profile_value": 0.7,
+"weight": 0.62,
+"confidence": 0.5,
+"samples": 3
+},
+"simplification": {
+"profile_value": 0.75,
+"weight": 0.75,
+"confidence": 0.62,
+"samples": 111
+},
+"complexity": {
+"profile_value": 0.42,
+"weight": 0.45,
+"confidence": 0.58,
+"samples": 111
+},
+"king_attack": {
+"profile_value": 0.45,
+"weight": 0.4,
+"confidence": 0.55,
+"samples": 111
+},
+"piece_activity": {
+"profile_value": 0.62,
+"weight": 0.6,
+"confidence": 0.6,
+"samples": 111
+},
+"material_risk": {
+"profile_value": 0.4,
+"weight": 0.45,
+"confidence": 0.45,
+"samples": 111
+},
+"center_control": {
+"profile_value": 0.75,
+"weight": 0.8,
+"confidence": 0.65,
+"samples": 111
+},
+"checking_move": {
+"profile_value": 0.32,
+"weight": 0.3,
+"confidence": 0.55,
+"samples": 111
+},
+"threat_creation": {
+"profile_value": 0.62,
+"weight": 0.58,
+"confidence": 0.6,
+"samples": 111
+}
+}
+},
+"black": {
+"games": 3,
+"opening": {
+"first_moves": {
+"c5": 1,
+"e6": 1,
+"d5": 1
+},
+"lines": {
+"1.e4 c5 2.c3 Nf6 3.e5 Nd5 4.Nf3 Nc6": 1,
+"1.e4 e6 2.d4 d5 3.e5 Bd7 4.Nf3 a6": 1,
+"1.d4 d5 2.Nf3 Nf6 3.Bg5 e6 4.Nbd2 Be7": 1
+}
+},
+"castling": {
+"kingside": 2,
+"queenside": 0,
+"uncastled": 1,
+"average_castle_ply": 17.0
+},
+"tendencies": {
+"played_moves": 87,
+"captures": 17,
+"capture_opportunities": 67,
+"captures_when_available": 17,
+"queen_trades": 0,
+"capture_rate": 0.195,
+"capture_when_available_rate": 0.254,
+"queen_trade_rate": 0.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.33,
+"weight": 0.25,
+"confidence": 0.45,
+"samples": 3
+},
+"capture_when_available": {
+"profile_value": 0.4,
+"weight": 0.42,
+"confidence": 0.65,
+"samples": 67
+},
+"queen_trade": {
+"profile_value": 0.2,
+"weight": 0.3,
+"confidence": 0.45,
+"samples": 3
+},
+"castling": {
+"profile_value": 0.63,
+"weight": 0.6,
+"confidence": 0.5,
+"samples": 3
+},
+"simplification": {
+"profile_value": 0.58,
+"weight": 0.55,
+"confidence": 0.58,
+"samples": 87
+},
+"complexity": {
+"profile_value": 0.55,
+"weight": 0.5,
+"confidence": 0.55,
+"samples": 87
+},
+"king_attack": {
+"profile_value": 0.3,
+"weight": 0.35,
+"confidence": 0.55,
+"samples": 87
+},
+"piece_activity": {
+"profile_value": 0.55,
+"weight": 0.55,
+"confidence": 0.58,
+"samples": 87
+},
+"material_risk": {
+"profile_value": 0.52,
+"weight": 0.45,
+"confidence": 0.45,
+"samples": 87
+},
+"center_control": {
+"profile_value": 0.6,
+"weight": 0.62,
+"confidence": 0.58,
+"samples": 87
+},
+"checking_move": {
+"profile_value": 0.25,
+"weight": 0.25,
+"confidence": 0.55,
+"samples": 87
+},
+"threat_creation": {
+"profile_value": 0.52,
+"weight": 0.48,
+"confidence": 0.58,
+"samples": 87
+}
+}
+}
+}
+}
+}

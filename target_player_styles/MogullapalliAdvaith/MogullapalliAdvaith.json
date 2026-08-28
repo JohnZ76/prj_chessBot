@@ -1,0 +1,326 @@
+{
+"player_name": "Mogullapalli, Advaith",
+"source_files": [
+"MogullapalliAdvaith_as_black.txt",
+"MogullapalliAdvaith_as_white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 6,
+"target_positions": 252,
+"white_games": 1,
+"black_games": 5
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.62,
+"capture_when_available": 0.4,
+"queen_trade": 0.54,
+"castling": 0.72,
+"simplification": 0.55,
+"complexity": 0.56,
+"king_attack": 0.53,
+"piece_activity": 0.61,
+"material_risk": 0.55,
+"center_control": 0.7,
+"checking_move": 0.38,
+"threat_creation": 0.6
+},
+"feature_weights": {
+"opening_first_move": 0.25,
+"capture_when_available": 0.42,
+"queen_trade": 0.2,
+"castling": 0.35,
+"simplification": 0.45,
+"complexity": 0.42,
+"king_attack": 0.35,
+"piece_activity": 0.45,
+"material_risk": 0.38,
+"center_control": 0.55,
+"checking_move": 0.2,
+"threat_creation": 0.45
+},
+"style_summary": "White sample is limited to one serious slow game. The style shows a c4/g3/Bg2 setup, strong central space with e4-d4-d5, active rooks, and queenside pawn expansion, but low checking frequency and only moderate direct king attack.",
+"preferred_plans": [
+"Open with c4 and build a fianchetto structure with g3 and Bg2.",
+"Use e4, d4, and d5 to claim central space.",
+"Place rooks on open or semi-open central files.",
+"Advance queenside pawns when space and passed-pawn play are available."
+],
+"avoidances": [
+"Do not force checks early unless they are tactically justified.",
+"Do not make capture-first decisions in every available capture position.",
+"Avoid over-weighting this side because it has only one source game."
+],
+"calibration_notes": [
+"White parameters are smoothed toward neutral because there is only one serious target-player white game.",
+"This white game is treated as the higher-quality evidence for the player's serious style."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.74,
+"capture_when_available": 0.43,
+"queen_trade": 0.52,
+"castling": 0.9,
+"simplification": 0.6,
+"complexity": 0.62,
+"king_attack": 0.67,
+"piece_activity": 0.7,
+"material_risk": 0.61,
+"center_control": 0.72,
+"checking_move": 0.55,
+"threat_creation": 0.7
+},
+"feature_weights": {
+"opening_first_move": 0.55,
+"capture_when_available": 0.5,
+"queen_trade": 0.28,
+"castling": 0.78,
+"simplification": 0.6,
+"complexity": 0.58,
+"king_attack": 0.66,
+"piece_activity": 0.68,
+"material_risk": 0.56,
+"center_control": 0.68,
+"checking_move": 0.48,
+"threat_creation": 0.68
+},
+"style_summary": "Adjusted Black style blends the casual black games with the more serious slow-game White profile. As Black, he should still play actively and create threats, but the bot should be less speculative than the raw black sample suggests. The serious-style version prioritizes early castling, central control, active pieces, controlled simplification, and practical threats rather than all-out attacking or excessive material risk.",
+"preferred_plans": [
+"Use solid central replies such as ...e5 against 1.e4 or 1.c4 and ...d5 against 1.d4.",
+"Castle reliably and develop pieces before launching pawn storms.",
+"Fight for central squares first, then create threats through active bishops, knights, rooks, and queen pressure.",
+"Accept simplification when it leads to a safer or more convertible position.",
+"Keep tactical alertness, but prefer threats that are positionally supported rather than casual speculative attacks."
+],
+"avoidances": [
+"Do not overfit to the casual black training games by making him too reckless.",
+"Do not make king attack and checking moves as high as the raw black sample alone would suggest.",
+"Do not ignore the serious white-game signal of central control, piece coordination, and slower buildup.",
+"Do not capture automatically; his serious style is selective rather than capture-first."
+],
+"calibration_notes": [
+"The raw black games show very high king_attack, threat_creation, checking_move, and material_risk, but these games were described as casual training games, so those traits are reduced for serious imitation.",
+"The serious white game increases the black-side calibration for center_control, controlled piece_activity, and stable castling.",
+"Black opening_first_move remains high because the black games consistently show central replies, especially ...e5 and ...d5, and this is compatible with the serious white-game preference for central control.",
+"The adjusted black profile should be interpreted as serious-black imitation, not a direct statistical average of the black games."
+]
+}
+},
+"combined_profile": {
+"games": 6,
+"positions": 252,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 1,
+"opening": {
+"first_moves": {
+"c4": 1
+},
+"lines": {
+"c4 g3 Bg2 Nc3 e4": 1
+}
+},
+"castling": {
+"kingside": 1,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 25.0
+},
+"tendencies": {
+"played_moves": 52,
+"captures": 9,
+"capture_opportunities": 34,
+"captures_when_available": 9,
+"queen_trades": 1,
+"capture_rate": 0.173,
+"capture_when_available_rate": 0.265,
+"queen_trade_rate": 0.019
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.65,
+"weight": 0.28,
+"confidence": 0.22,
+"samples": 1
+},
+"capture_when_available": {
+"profile_value": 0.26,
+"weight": 0.45,
+"confidence": 0.5,
+"samples": 34
+},
+"queen_trade": {
+"profile_value": 0.58,
+"weight": 0.25,
+"confidence": 0.25,
+"samples": 1
+},
+"castling": {
+"profile_value": 1.0,
+"weight": 0.35,
+"confidence": 0.3,
+"samples": 1
+},
+"simplification": {
+"profile_value": 0.55,
+"weight": 0.45,
+"confidence": 0.42,
+"samples": 52
+},
+"complexity": {
+"profile_value": 0.58,
+"weight": 0.42,
+"confidence": 0.38,
+"samples": 52
+},
+"king_attack": {
+"profile_value": 0.52,
+"weight": 0.35,
+"confidence": 0.32,
+"samples": 52
+},
+"piece_activity": {
+"profile_value": 0.62,
+"weight": 0.45,
+"confidence": 0.4,
+"samples": 52
+},
+"material_risk": {
+"profile_value": 0.58,
+"weight": 0.38,
+"confidence": 0.35,
+"samples": 52
+},
+"center_control": {
+"profile_value": 0.78,
+"weight": 0.55,
+"confidence": 0.42,
+"samples": 52
+},
+"checking_move": {
+"profile_value": 0.3,
+"weight": 0.22,
+"confidence": 0.35,
+"samples": 52
+},
+"threat_creation": {
+"profile_value": 0.62,
+"weight": 0.45,
+"confidence": 0.4,
+"samples": 52
+}
+}
+},
+"black": {
+"games": 5,
+"opening": {
+"first_moves": {
+"e5": 4,
+"d5": 1
+},
+"lines": {
+"e5 Nc6 Bc5 a5 Nf6": 1,
+"e5 Bb4 Bxc3+ Nf6 d6": 1,
+"d5 Nf6 Bf5 Be4 Bxf3": 1,
+"e5 Nf6 Nc6 Bb4 O-O": 1,
+"e5 Nc6 Nf6 Bb4 O-O": 1
+}
+},
+"castling": {
+"kingside": 4,
+"queenside": 1,
+"uncastled": 0,
+"average_castle_ply": 13.2
+},
+"tendencies": {
+"played_moves": 200,
+"captures": 48,
+"capture_opportunities": 139,
+"captures_when_available": 48,
+"queen_trades": 2,
+"capture_rate": 0.24,
+"capture_when_available_rate": 0.345,
+"queen_trade_rate": 0.01
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.82,
+"weight": 0.58,
+"confidence": 0.62,
+"samples": 5
+},
+"capture_when_available": {
+"profile_value": 0.35,
+"weight": 0.55,
+"confidence": 0.78,
+"samples": 139
+},
+"queen_trade": {
+"profile_value": 0.48,
+"weight": 0.3,
+"confidence": 0.45,
+"samples": 2
+},
+"castling": {
+"profile_value": 1.0,
+"weight": 0.85,
+"confidence": 0.82,
+"samples": 5
+},
+"simplification": {
+"profile_value": 0.67,
+"weight": 0.68,
+"confidence": 0.72,
+"samples": 200
+},
+"complexity": {
+"profile_value": 0.7,
+"weight": 0.7,
+"confidence": 0.7,
+"samples": 200
+},
+"king_attack": {
+"profile_value": 0.8,
+"weight": 0.82,
+"confidence": 0.72,
+"samples": 200
+},
+"piece_activity": {
+"profile_value": 0.78,
+"weight": 0.75,
+"confidence": 0.74,
+"samples": 200
+},
+"material_risk": {
+"profile_value": 0.7,
+"weight": 0.65,
+"confidence": 0.68,
+"samples": 200
+},
+"center_control": {
+"profile_value": 0.68,
+"weight": 0.62,
+"confidence": 0.7,
+"samples": 200
+},
+"checking_move": {
+"profile_value": 0.68,
+"weight": 0.58,
+"confidence": 0.73,
+"samples": 200
+},
+"threat_creation": {
+"profile_value": 0.82,
+"weight": 0.82,
+"confidence": 0.76,
+"samples": 200
+}
+}
+}
+}
+}
+}

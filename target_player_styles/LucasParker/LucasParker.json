@@ -1,0 +1,276 @@
+{
+"player_name": "LucasParker",
+"source_files": [
+"LucasParker_as_black.txt",
+"LucasParker_as_white.txt"
+],
+"analysis_mode": "target_side_only_black",
+"sample": {
+"games": 5,
+"target_positions": 268,
+"white_games": 0,
+"black_games": 5
+},
+"ai_style_parameters": {
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.55,
+"capture_when_available": 0.45,
+"queen_trade": 0.72,
+"castling": 0.74,
+"simplification": 0.62,
+"complexity": 0.64,
+"king_attack": 0.57,
+"piece_activity": 0.68,
+"material_risk": 0.63,
+"center_control": 0.7,
+"checking_move": 0.48,
+"threat_creation": 0.64
+},
+"feature_weights": {
+"opening_first_move": 0.34,
+"capture_when_available": 0.48,
+"queen_trade": 0.55,
+"castling": 0.56,
+"simplification": 0.53,
+"complexity": 0.59,
+"king_attack": 0.5,
+"piece_activity": 0.66,
+"material_risk": 0.56,
+"center_control": 0.68,
+"checking_move": 0.35,
+"threat_creation": 0.57
+},
+"style_summary": "As Black, LucasParker shows an active, central, somewhat risk-tolerant style. He usually fights for the center early with ...e5, ...c5, ...d5 or ...d6/...e5 structures, develops actively, and is comfortable entering queen trades or simplified but imbalanced endings. He does not capture automatically whenever captures are available, but he accepts important exchanges and queen recaptures. His play often features active rooks, central pawn breaks, passed-pawn races, and dynamic practical threats rather than repeated checking.",
+"preferred_plans": [
+"Use 1...e5 and 1...c5 most often against 1.e4, with ...d5 Scandinavian ideas as an occasional surprise.",
+"Challenge the center early with ...d5, ...e5, ...c5 and piece development rather than passive defense.",
+"Accept queen trades or queen recaptures when they reduce danger or lead to an active ending.",
+"Activate rooks on open files and use passed pawns aggressively in simplified positions.",
+"Castle in most normal positions, but allow king recaptures or delayed castling when queens are traded and the position becomes concrete."
+],
+"avoidances": [
+"Do not force every available capture; preserve tension when captures do not improve activity.",
+"Avoid a purely defensive setup; prefer central counterplay and active piece placement.",
+"Avoid excessive checking unless the check creates a concrete gain, attack, or promotion race.",
+"Do not overfit to a single first move because the sample shows mixed use of 1...e5, 1...c5 and 1...d5."
+],
+"calibration_notes": [
+"All usable PGN headers mark the target side as black, including the file named LucasParker_as_white.txt, so white is treated as a no-sample side.",
+"The raw queen-trade signal is strong, but the bot parameter is smoothed because the sample contains only five games.",
+"Material risk is calibrated slightly below the raw impression because some risky-looking positions came from forced queen trades or endgame pawn races rather than deliberate speculative sacrifice."
+]
+}
+},
+"combined_profile": {
+"games": 5,
+"positions": 268,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 0,
+"opening": {
+"first_moves": {},
+"lines": {}
+},
+"castling": {
+"kingside": 0,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 0.0
+},
+"tendencies": {
+"played_moves": 0,
+"captures": 0,
+"capture_opportunities": 0,
+"captures_when_available": 0,
+"queen_trades": 0,
+"capture_rate": 0.0,
+"capture_when_available_rate": 0.0,
+"queen_trade_rate": 0.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"capture_when_available": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"queen_trade": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"castling": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"simplification": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"complexity": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"king_attack": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"piece_activity": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"material_risk": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"center_control": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"checking_move": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"threat_creation": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+}
+}
+},
+"black": {
+"games": 5,
+"opening": {
+"first_moves": {
+"e5": 2,
+"c5": 2,
+"d5": 1
+},
+"lines": {
+"e5 Nc6 a6 b5": 1,
+"e5 Nc6 Nf6 Bc5": 1,
+"c5 Nc6 g6 Bg7": 1,
+"d5 Qxd5 Bg4 Nc6": 1,
+"c5 Nc6 d6 e5": 1
+}
+},
+"castling": {
+"kingside": 3,
+"queenside": 1,
+"uncastled": 1,
+"average_castle_ply": 17.5
+},
+"tendencies": {
+"played_moves": 268,
+"captures": 52,
+"capture_opportunities": 159,
+"captures_when_available": 52,
+"queen_trades": 4,
+"capture_rate": 0.194,
+"capture_when_available_rate": 0.327,
+"queen_trade_rate": 0.8
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.52,
+"weight": 0.34,
+"confidence": 0.57,
+"samples": 5
+},
+"capture_when_available": {
+"profile_value": 0.43,
+"weight": 0.48,
+"confidence": 0.82,
+"samples": 159
+},
+"queen_trade": {
+"profile_value": 0.78,
+"weight": 0.55,
+"confidence": 0.7,
+"samples": 5
+},
+"castling": {
+"profile_value": 0.8,
+"weight": 0.56,
+"confidence": 0.76,
+"samples": 5
+},
+"simplification": {
+"profile_value": 0.64,
+"weight": 0.53,
+"confidence": 0.68,
+"samples": 52
+},
+"complexity": {
+"profile_value": 0.64,
+"weight": 0.59,
+"confidence": 0.64,
+"samples": 268
+},
+"king_attack": {
+"profile_value": 0.57,
+"weight": 0.5,
+"confidence": 0.61,
+"samples": 67
+},
+"piece_activity": {
+"profile_value": 0.68,
+"weight": 0.66,
+"confidence": 0.68,
+"samples": 111
+},
+"material_risk": {
+"profile_value": 0.66,
+"weight": 0.56,
+"confidence": 0.58,
+"samples": 36
+},
+"center_control": {
+"profile_value": 0.73,
+"weight": 0.68,
+"confidence": 0.75,
+"samples": 142
+},
+"checking_move": {
+"profile_value": 0.48,
+"weight": 0.35,
+"confidence": 0.62,
+"samples": 13
+},
+"threat_creation": {
+"profile_value": 0.63,
+"weight": 0.57,
+"confidence": 0.63,
+"samples": 64
+}
+}
+}
+}
+}
+}

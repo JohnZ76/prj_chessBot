@@ -1,0 +1,274 @@
+{
+"player_name": "Flin Nguyen",
+"source_files": [
+"FlinNguyen_as_white.txt"
+],
+"analysis_mode": "target_side_only_white",
+"sample": {
+"games": 2,
+"target_positions": 125,
+"white_games": 2,
+"black_games": 0
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.96,
+"capture_when_available": 0.38,
+"queen_trade": 0.86,
+"castling": 0.92,
+"simplification": 0.70,
+"complexity": 0.46,
+"king_attack": 0.40,
+"piece_activity": 0.68,
+"material_risk": 0.56,
+"center_control": 0.78,
+"checking_move": 0.56,
+"threat_creation": 0.66
+},
+"feature_weights": {
+"opening_first_move": 0.86,
+"capture_when_available": 0.46,
+"queen_trade": 0.74,
+"castling": 0.68,
+"simplification": 0.60,
+"complexity": 0.48,
+"king_attack": 0.36,
+"piece_activity": 0.64,
+"material_risk": 0.46,
+"center_control": 0.76,
+"checking_move": 0.38,
+"threat_creation": 0.60
+},
+"style_summary": "As White, the player shows a consistent Reti/Kingside fianchetto setup with 1.Nf3 and 2.g3, castles early, seeks central pawn control with d4/c4/e-pawn advances, and is very willing to trade queens early. The style is more positional and endgame-oriented than direct attacking, but it still creates practical threats through active rooks, central breaks, advanced pawns, and repeated checking motifs in simplified positions.",
+"preferred_plans": [
+"Start with 1.Nf3 and a kingside fianchetto structure.",
+"Castle kingside early before expanding in the center.",
+"Use d4, c4, e4, e5, or d5 to claim central space.",
+"Trade queens early when it leads to a playable simplified position.",
+"Activate rooks on open or semi-open files after simplification.",
+"Create threats with advanced queenside or central passed pawns."
+],
+"avoidances": [
+"Avoid early all-in king attacks without structural justification.",
+"Avoid keeping queens on the board if a clean trade is available.",
+"Avoid unnecessary captures when a positional improving move is available.",
+"Avoid passive piece placement after the opening."
+],
+"calibration_notes": [
+"The raw sample is small, so opening_first_move, queen_trade, and castling are emphasized because they appeared consistently in both games.",
+"The combined profile shows many checks, but most checks occurred in simplified or endgame positions, so checking_move is calibrated as moderate rather than strongly aggressive.",
+"Queen_trade and simplification are kept high for imitation because both games featured early queen exchanges and long simplified play.",
+"King_attack is smoothed downward because the player's threats were usually positional, pawn-based, or endgame-oriented rather than direct mating attacks."
+]
+}
+},
+"combined_profile": {
+"games": 2,
+"positions": 125,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 2,
+"opening": {
+"first_moves": {
+"Nf3": 2
+},
+"lines": {
+"1.Nf3 followed by g3": 2,
+"Reti / kingside fianchetto setup": 2,
+"Nf3 g3 d4 Nxd4": 1,
+"Nf3 g3 Bg2 O-O": 1
+}
+},
+"castling": {
+"kingside": 2,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 10.0
+},
+"tendencies": {
+"played_moves": 125,
+"captures": 25,
+"capture_opportunities": 73,
+"captures_when_available": 25,
+"queen_trades": 2,
+"capture_rate": 0.2,
+"capture_when_available_rate": 0.342,
+"queen_trade_rate": 1.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 1.0,
+"weight": 0.86,
+"confidence": 0.78,
+"samples": 2
+},
+"capture_when_available": {
+"profile_value": 0.34,
+"weight": 0.46,
+"confidence": 0.66,
+"samples": 73
+},
+"queen_trade": {
+"profile_value": 0.9,
+"weight": 0.74,
+"confidence": 0.7,
+"samples": 2
+},
+"castling": {
+"profile_value": 0.92,
+"weight": 0.68,
+"confidence": 0.72,
+"samples": 2
+},
+"simplification": {
+"profile_value": 0.72,
+"weight": 0.6,
+"confidence": 0.62,
+"samples": 25
+},
+"complexity": {
+"profile_value": 0.48,
+"weight": 0.48,
+"confidence": 0.52,
+"samples": 125
+},
+"king_attack": {
+"profile_value": 0.42,
+"weight": 0.36,
+"confidence": 0.48,
+"samples": 13
+},
+"piece_activity": {
+"profile_value": 0.68,
+"weight": 0.64,
+"confidence": 0.58,
+"samples": 63
+},
+"material_risk": {
+"profile_value": 0.55,
+"weight": 0.46,
+"confidence": 0.48,
+"samples": 15
+},
+"center_control": {
+"profile_value": 0.78,
+"weight": 0.76,
+"confidence": 0.64,
+"samples": 53
+},
+"checking_move": {
+"profile_value": 0.56,
+"weight": 0.38,
+"confidence": 0.54,
+"samples": 13
+},
+"threat_creation": {
+"profile_value": 0.67,
+"weight": 0.6,
+"confidence": 0.56,
+"samples": 28
+}
+}
+},
+"black": {
+"games": 0,
+"opening": {
+"first_moves": {},
+"lines": {}
+},
+"castling": {
+"kingside": 0,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 0.0
+},
+"tendencies": {
+"played_moves": 0,
+"captures": 0,
+"capture_opportunities": 0,
+"captures_when_available": 0,
+"queen_trades": 0,
+"capture_rate": 0.0,
+"capture_when_available_rate": 0.0,
+"queen_trade_rate": 0.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"capture_when_available": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"queen_trade": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"castling": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"simplification": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"complexity": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"king_attack": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"piece_activity": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"material_risk": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"center_control": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"checking_move": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+},
+"threat_creation": {
+"profile_value": 0.5,
+"weight": 0.0,
+"confidence": 0.0,
+"samples": 0
+}
+}
+}
+}
+}
+}

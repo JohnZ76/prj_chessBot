@@ -414,11 +414,12 @@ def home() -> str:
           <textarea id="style-analysis-result" class="feature-output" readonly aria-readonly="true" placeholder="风格分析结果会显示在这里。Style analysis results appear here."></textarea>
         </label>
         <div class="grid">
-          <label title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Hard uses 15; Expert uses full-strength Stockfish.">
+          <label title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Medium+ 使用 12；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Medium+ uses 12; Hard uses 15; Expert uses full-strength Stockfish.">
             Bot 难度 / Bot difficulty
-            <select id="bot-difficulty" title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Hard uses 15; Expert uses full-strength Stockfish.">
+            <select id="bot-difficulty" title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Medium+ 使用 12；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Medium+ uses 12; Hard uses 15; Expert uses full-strength Stockfish.">
               <option value="5">Easy / 简单</option>
               <option value="10" selected>Medium / 中等</option>
+              <option value="12">Medium+ / 中等偏难</option>
               <option value="15">Hard / 困难</option>
               <option value="20">Expert / 专家（满血）</option>
             </select>

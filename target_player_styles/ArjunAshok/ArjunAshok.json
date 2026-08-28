@@ -1,0 +1,323 @@
+{
+"player_name": "Arjun Ashok",
+"source_files": [
+"ArjunAshok_as_black.txt",
+"ArjunAshok_as_white.txt"
+],
+"analysis_mode": "both_sides",
+"sample": {
+"games": 2,
+"target_positions": 55,
+"white_games": 1,
+"black_games": 1
+},
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.64,
+"capture_when_available": 0.55,
+"queen_trade": 0.25,
+"castling": 0.82,
+"simplification": 0.28,
+"complexity": 0.56,
+"king_attack": 0.58,
+"piece_activity": 0.7,
+"material_risk": 0.28,
+"center_control": 0.7,
+"checking_move": 0.18,
+"threat_creation": 0.56
+},
+"feature_weights": {
+"opening_first_move": 0.35,
+"capture_when_available": 0.18,
+"queen_trade": 0.18,
+"castling": 0.45,
+"simplification": 0.25,
+"complexity": 0.25,
+"king_attack": 0.3,
+"piece_activity": 0.42,
+"material_risk": 0.22,
+"center_control": 0.42,
+"checking_move": 0.2,
+"threat_creation": 0.28
+},
+"style_summary": "As White, Arjun shows an e4-based, classical developing style with early castling, active minor-piece placement, and a solid king-safety-first setup. The short sample points to low appetite for early simplification or material risk, with pressure created through development, central control, and coordinated pieces rather than immediate forcing checks.",
+"preferred_plans": [
+"Open with 1.e4 and develop naturally with Nf3, Nc3, Bc4, d3, and early castling.",
+"Use h3, Bg5, Be3, and Qd2 type setups to build pressure while keeping the king safe.",
+"Maintain central control and piece coordination before launching direct tactics."
+],
+"avoidances": [
+"Avoid forcing queen trades too early unless clearly favorable.",
+"Avoid speculative material sacrifices in the opening.",
+"Avoid excessive early exchanges that reduce attacking potential."
+],
+"calibration_notes": [
+"White data is only a 12-move partial game, so the objective capture-when-available signal is smoothed strongly toward neutral for bot imitation.",
+"The high castling and development values are retained because they are directly visible in the opening sample.",
+"King-attack and threat-creation are kept moderate rather than high because the game ended before a full middlegame plan could be observed."
+]
+},
+"black": {
+"feature_preferences": {
+"opening_first_move": 0.66,
+"capture_when_available": 0.44,
+"queen_trade": 0.18,
+"castling": 0.86,
+"simplification": 0.4,
+"complexity": 0.67,
+"king_attack": 0.39,
+"piece_activity": 0.61,
+"material_risk": 0.68,
+"center_control": 0.59,
+"checking_move": 0.12,
+"threat_creation": 0.54
+},
+"feature_weights": {
+"opening_first_move": 0.38,
+"capture_when_available": 0.42,
+"queen_trade": 0.36,
+"castling": 0.52,
+"simplification": 0.38,
+"complexity": 0.48,
+"king_attack": 0.32,
+"piece_activity": 0.46,
+"material_risk": 0.5,
+"center_control": 0.44,
+"checking_move": 0.38,
+"threat_creation": 0.38
+},
+"style_summary": "As Black, Arjun should be modeled primarily from the complete black game, with a small cross-side adjustment from the short white sample. The adjusted profile is an active Sicilian-style player who likes early king safety, natural development, active pieces, and central presence, while still showing a clear willingness to keep queens on, maintain complexity, and accept material or structural risk through flank-pawn expansion. For practical preparation, he should be treated as active and somewhat risk-prone rather than purely solid.",
+"preferred_plans": [
+"Answer 1.e4 with Sicilian-style ...c5 and develop with ...Nc6, ...Nf6, ...g6, and ...Bg7.",
+"Castle kingside before committing to larger middlegame operations.",
+"Seek activity through piece development and flank-pawn expansion such as ...a6, ...b5, ...h6, and ...g5.",
+"Keep queens on the board and maintain tension when the position allows it.",
+"Create counterplay through activity rather than passive defense."
+],
+"avoidances": [
+"Avoid early queen trades unless tactically necessary.",
+"Avoid overextending flank pawns without concrete tactical justification.",
+"Avoid passive queen moves and repeated defensive shuffling under pressure.",
+"Avoid neglecting central stability while chasing activity on the wings."
+],
+"calibration_notes": [
+"The black ai_style_parameters use the black game as the dominant source, roughly 85-90 percent of the calibration.",
+"The white sample is used only as a low-weight cross-side adjustment, roughly 10-15 percent, because it is short and contains only opening-phase evidence.",
+"White-side evidence increases black castling, piece_activity, and center_control slightly because both samples show early king safety, natural development, and active piece placement.",
+"White-side evidence lowers black material_risk only slightly, because the complete black game still shows clear risk-taking through flank expansion and unstable defensive choices.",
+"Queen_trade remains low because there is no meaningful evidence from the white sample and the black game shows a preference for keeping queens and complexity.",
+"Checking_move remains low because neither sample shows a strong habit of using forcing checks as the main way to create play."
+]
+}
+},
+"combined_profile": {
+"games": 2,
+"positions": 55,
+"feature_schema_version": "1.1",
+"by_side": {
+"white": {
+"games": 1,
+"opening": {
+"first_moves": {
+"e4": 1
+},
+"lines": {
+"Sicilian Defense: 2.Nf3 Nc6 3.Nc3 g6 4.Bc4": 1
+}
+},
+"castling": {
+"kingside": 1,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 11.0
+},
+"tendencies": {
+"played_moves": 12,
+"captures": 1,
+"capture_opportunities": 1,
+"captures_when_available": 1,
+"queen_trades": 0,
+"capture_rate": 0.083,
+"capture_when_available_rate": 1.0,
+"queen_trade_rate": 0.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.7,
+"weight": 0.3,
+"confidence": 0.22,
+"samples": 1
+},
+"capture_when_available": {
+"profile_value": 0.8,
+"weight": 0.1,
+"confidence": 0.1,
+"samples": 1
+},
+"queen_trade": {
+"profile_value": 0.2,
+"weight": 0.15,
+"confidence": 0.15,
+"samples": 1
+},
+"castling": {
+"profile_value": 0.9,
+"weight": 0.36,
+"confidence": 0.25,
+"samples": 1
+},
+"simplification": {
+"profile_value": 0.24,
+"weight": 0.22,
+"confidence": 0.18,
+"samples": 12
+},
+"complexity": {
+"profile_value": 0.55,
+"weight": 0.22,
+"confidence": 0.18,
+"samples": 12
+},
+"king_attack": {
+"profile_value": 0.58,
+"weight": 0.26,
+"confidence": 0.2,
+"samples": 12
+},
+"piece_activity": {
+"profile_value": 0.72,
+"weight": 0.34,
+"confidence": 0.24,
+"samples": 12
+},
+"material_risk": {
+"profile_value": 0.22,
+"weight": 0.2,
+"confidence": 0.18,
+"samples": 12
+},
+"center_control": {
+"profile_value": 0.72,
+"weight": 0.34,
+"confidence": 0.24,
+"samples": 12
+},
+"checking_move": {
+"profile_value": 0.0,
+"weight": 0.25,
+"confidence": 0.25,
+"samples": 12
+},
+"threat_creation": {
+"profile_value": 0.56,
+"weight": 0.24,
+"confidence": 0.19,
+"samples": 12
+}
+}
+},
+"black": {
+"games": 1,
+"opening": {
+"first_moves": {
+"c5": 1
+},
+"lines": {
+"Sicilian Defense: Alapin, 2...Nc6 3.d4 cxd4 4.cxd4 d6": 1
+}
+},
+"castling": {
+"kingside": 1,
+"queenside": 0,
+"uncastled": 0,
+"average_castle_ply": 24.0
+},
+"tendencies": {
+"played_moves": 43,
+"captures": 9,
+"capture_opportunities": 24,
+"captures_when_available": 9,
+"queen_trades": 0,
+"capture_rate": 0.209,
+"capture_when_available_rate": 0.375,
+"queen_trade_rate": 0.0
+},
+"features": {
+"opening_first_move": {
+"profile_value": 0.7,
+"weight": 0.32,
+"confidence": 0.24,
+"samples": 1
+},
+"capture_when_available": {
+"profile_value": 0.38,
+"weight": 0.44,
+"confidence": 0.38,
+"samples": 24
+},
+"queen_trade": {
+"profile_value": 0.08,
+"weight": 0.34,
+"confidence": 0.32,
+"samples": 1
+},
+"castling": {
+"profile_value": 0.9,
+"weight": 0.38,
+"confidence": 0.28,
+"samples": 1
+},
+"simplification": {
+"profile_value": 0.42,
+"weight": 0.38,
+"confidence": 0.34,
+"samples": 43
+},
+"complexity": {
+"profile_value": 0.72,
+"weight": 0.48,
+"confidence": 0.36,
+"samples": 43
+},
+"king_attack": {
+"profile_value": 0.34,
+"weight": 0.3,
+"confidence": 0.32,
+"samples": 43
+},
+"piece_activity": {
+"profile_value": 0.54,
+"weight": 0.38,
+"confidence": 0.34,
+"samples": 43
+},
+"material_risk": {
+"profile_value": 0.76,
+"weight": 0.5,
+"confidence": 0.38,
+"samples": 43
+},
+"center_control": {
+"profile_value": 0.54,
+"weight": 0.36,
+"confidence": 0.34,
+"samples": 43
+},
+"checking_move": {
+"profile_value": 0.0,
+"weight": 0.4,
+"confidence": 0.4,
+"samples": 43
+},
+"threat_creation": {
+"profile_value": 0.52,
+"weight": 0.34,
+"confidence": 0.33,
+"samples": 43
+}
+}
+}
+}
+}
+}
