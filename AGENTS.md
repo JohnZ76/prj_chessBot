@@ -10,7 +10,7 @@ Also read:
 
 ## Project Summary
 
-ChessBot is a Python/FastAPI chess bot that uses `python-chess` and Stockfish. Normal gameplay is local and does not use OpenAI, Gemini, or another LLM to choose moves.
+ChessBot is a Python/FastAPI chess bot that uses `python-chess` and Stockfish. Normal gameplay is local and does not use any online LLM provider to choose moves.
 
 Core gameplay:
 
@@ -18,7 +18,7 @@ Core gameplay:
 Stockfish candidates -> local candidate feature analysis -> local style scoring -> selected bot move
 ```
 
-The optional OpenAI/Gemini/mock providers are only for generating or enriching style profiles from PGN. They are not part of the normal move loop.
+The optional online/mock providers are only for generating or enriching style profiles from PGN. They are not part of the normal move loop.
 
 ## Required Commands
 
@@ -64,7 +64,7 @@ C:\stockfish\stockfish.exe
 ## Design Rules
 
 - Do not replace Stockfish as the source of legal/tactically sound moves.
-- Do not make OpenAI, Gemini, or any LLM directly choose gameplay moves without a deliberate design change and tests.
+- Do not make any LLM directly choose gameplay moves without a deliberate design change and tests.
 - Keep style features deterministic, explainable, and covered by tests where practical.
 - Preserve existing API behavior unless the task explicitly changes it.
 - Preserve target-player profile compatibility in `target_player_styles/`.

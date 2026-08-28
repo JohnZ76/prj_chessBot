@@ -2,19 +2,22 @@
 
 Last updated: 2026-08-28
 
-This document is the handoff guide for the period when OpenAI/Codex access is unavailable. It also defines the return path when Codex resumes work on this project.
+This document is the handoff guide for any period when the usual AI coding platform is unavailable. It also defines the return path when the primary AI assistant resumes work on this project.
 
-## Assigned Temporary Tool
+## Temporary AI Coding Tool Requirements
 
-Use **TRAE CN / TraeCode + TraeWork** as the primary temporary AI coding tool.
+Use any temporary AI coding tool that can safely work with this repository.
 
-Reason:
+Minimum requirements:
 
-- It is accessible from mainland China and has IDE, desktop/workbench, mobile, cloud task, CLI, and Git workflow support.
-- It can work with this existing local Windows project or a fresh GitHub clone.
-- It is close enough to the current Codex workflow: inspect repo, edit files, run terminal commands, review diffs, commit, and push.
+- It can access this project either as the existing local Windows folder or as a fresh GitHub clone.
+- It can read files before editing and make small, reviewable changes.
+- It can run terminal commands or clearly hand terminal commands back to the user.
+- It can show diffs before changes are committed.
+- It can work with Git branches, commits, and pushes.
+- It can respect ignored files, local secrets, and user-owned changes.
 
-Backup option if TRAE is not usable: Qoder CN. Use the same Git and test discipline described below.
+Prefer a local workflow for this ChessBot project unless there is a clear reason to move to a cloud environment. If a cloud environment is used, first prove that Stockfish, Python dependencies, and the test suite work there.
 
 ## Repository Snapshot
 
@@ -30,7 +33,7 @@ Backup option if TRAE is not usable: Qoder CN. Use the same Git and test discipl
 
 ChessBot is a local chess bot application. It uses Stockfish to produce candidate moves, then applies local style-scoring logic to choose a move that better matches a selected target player's style.
 
-Normal gameplay does **not** use OpenAI, Gemini, or another large language model to choose moves.
+Normal gameplay does **not** use any online large language model provider to choose moves.
 
 Current move flow:
 
@@ -42,7 +45,7 @@ Current board/FEN
   -> bot move
 ```
 
-OpenAI, Gemini, and mock providers still exist only for the optional PGN-to-style-profile generation API. If a real provider fails or is missing a key, the app falls back to mock.
+Optional online and mock providers still exist only for the PGN-to-style-profile generation API. If a real provider fails or is missing a key, the app falls back to mock.
 
 ## Local Environment
 
@@ -133,14 +136,14 @@ Current stable goal:
 - Keep ChessBot locally playable on Windows.
 - Keep Stockfish as the source of legal and tactically sound chess moves.
 - Keep target-player style selection working from `target_player_styles/`.
-- Keep the app usable without OpenAI, Gemini, or other online AI APIs.
+- Keep the app usable without online AI APIs.
 - Keep the PyInstaller packaging path working for a one-file Windows executable.
 
 Near-term improvement goals:
 
 - Fix any remaining Chinese text encoding problems in the embedded HTML UI.
 - Make target-player profile management clearer in the UI.
-- Optionally add a domestic OpenAI-compatible style provider later, such as DeepSeek, Qwen, or Kimi API, but only for PGN style-profile generation, not direct gameplay.
+- Optionally add a reachable OpenAI-compatible style provider later, but only for PGN style-profile generation, not direct gameplay.
 
 Separate future goal:
 
@@ -157,9 +160,9 @@ Separate future goal:
 - Do not discard or rewrite user changes without explicit approval.
 - Every behavior change should have a focused test or a clear manual verification note.
 
-## TRAE CN Working Procedure
+## Temporary AI Tool Working Procedure
 
-When TRAE CN takes over, start with this prompt:
+When any temporary AI coding tool takes over, start with this prompt:
 
 ```text
 Read AGENTS.md, HANDOFF.md, PROJECT_PROGRESS.md, and README.md first. Summarize the current project state, the startup/test commands, the Git rules, and the design principles. Do not edit files until after that summary.
@@ -168,7 +171,7 @@ Read AGENTS.md, HANDOFF.md, PROJECT_PROGRESS.md, and README.md first. Summarize 
 For normal development:
 
 1. Pull the latest `main` from GitHub.
-2. Create a task branch for non-trivial work, for example `trae/fix-ui-encoding`.
+2. Create a task branch for non-trivial work, for example `handoff/fix-ui-encoding`.
 3. Inspect the relevant files before editing.
 4. Make small changes.
 5. Run `.\.venv\Scripts\python.exe -m pytest`.
@@ -178,15 +181,15 @@ For normal development:
 
 Avoid force-push, broad refactors, dependency swaps, and file deletion unless the user explicitly asks for them.
 
-## Return-To-Codex Procedure
+## Return-To-Primary-Assistant Procedure
 
-When Codex becomes available again:
+When the primary AI assistant becomes available again:
 
-1. Make sure all TRAE/Qoder changes are committed and pushed to GitHub.
-2. Start Codex from the latest repo state.
-3. Tell Codex the handoff baseline was `58e5eda`.
-4. Ask Codex to read `AGENTS.md`, `HANDOFF.md`, `PROJECT_PROGRESS.md`, and `README.md`.
-5. Ask Codex to inspect:
+1. Make sure all temporary-tool changes are committed and pushed to GitHub.
+2. Start the primary assistant from the latest repo state.
+3. Tell the primary assistant the handoff baseline was `58e5eda`.
+4. Ask the primary assistant to read `AGENTS.md`, `HANDOFF.md`, `PROJECT_PROGRESS.md`, and `README.md`.
+5. Ask the primary assistant to inspect:
 
 ```powershell
 git status --short --branch
@@ -195,6 +198,6 @@ git diff --stat 58e5eda..HEAD
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-6. Codex should summarize what changed since `58e5eda`, call out any test failures or risky areas, then continue from the current state.
+6. The primary assistant should summarize what changed since `58e5eda`, call out any test failures or risky areas, then continue from the current state.
 
 Do not rely on another AI tool's chat history as the only project record. The Git history plus these handoff files should be the source of truth.

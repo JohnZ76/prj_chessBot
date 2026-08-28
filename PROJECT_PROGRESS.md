@@ -6,7 +6,7 @@ This document is the working progress record for future development. It should b
 
 ## Handoff Index
 
-Temporary China-accessible AI coding tool: TRAE CN / TraeCode + TraeWork.
+Temporary AI coding tool: not selected yet. Any tool used during handoff must follow the generic workflow in `HANDOFF.md` and the agent rules in `AGENTS.md`.
 
 Before any AI tool changes the project, it should read:
 
@@ -15,7 +15,7 @@ Before any AI tool changes the project, it should read:
 - `PROJECT_PROGRESS.md`
 - `README.md`
 
-The handoff baseline commit is `58e5eda`. Normal gameplay is local: Stockfish generates candidate moves, local code scores style, and target-player JSON profiles guide selection. OpenAI/Gemini/mock providers are optional PGN-to-style-profile tools only; they are not part of the normal move loop.
+The handoff baseline commit is `58e5eda`. Normal gameplay is local: Stockfish generates candidate moves, local code scores style, and target-player JSON profiles guide selection. Online/mock providers are optional PGN-to-style-profile tools only; they are not part of the normal move loop.
 
 ## Current Status
 
