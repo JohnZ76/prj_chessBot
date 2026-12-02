@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import chess
@@ -20,6 +20,9 @@ class CandidateMove:
 
 
 class StockfishEngine:
+    PLAY_SAMPLE_LIMIT = 10
+    SAME_MOVE_STOP_COUNT = 5
+
     def __init__(self, executable_path: Path | None) -> None:
         self.executable_path = executable_path
 
@@ -95,6 +98,48 @@ class StockfishEngine:
             )
 
         return tuple(sorted(candidates, key=lambda candidate: candidate.rank))
+
+    def sampled_candidates(
+        self,
+        board: chess.Board,
+        *,
+        time_limit: float,
+        depth: int,
+        skill_level: int,
+    ) -> tuple[CandidateMove, ...]:
+        """Collect native skill-limited choices, stopping after five equal replies.
+
+        Each play uses a fresh engine, matching the sampling experiment. Analysis
+        only describes the sampled moves; it cannot add an unsampled stronger move.
+        The time limit applies to each search, not to the entire sampling loop.
+        """
+        moves: dict[chess.Move, None] = {}
+        previous_move: chess.Move | None = None
+        consecutive = 0
+        for _ in range(self.PLAY_SAMPLE_LIMIT):
+            result = self.best_move(
+                board, time_limit=time_limit, depth=depth, skill_level=skill_level
+            )
+            move = result.move
+            if move is None or move not in board.legal_moves:
+                raise StockfishUnavailableError(
+                    "Stockfish did not return a legal skill-limited move."
+                )
+            moves[move] = None
+            consecutive = consecutive + 1 if move == previous_move else 1
+            previous_move = move
+            if consecutive >= self.SAME_MOVE_STOP_COUNT:
+                break
+
+        return tuple(
+            replace(
+                self.analyze_move(
+                    board, move, time_limit=time_limit, depth=depth, skill_level=20
+                ),
+                rank=rank,
+            )
+            for rank, move in enumerate(moves, start=1)
+        )
 
     def analyze_move(
         self,

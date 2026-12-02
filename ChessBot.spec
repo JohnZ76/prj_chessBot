@@ -1,6 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
+import shutil
 
-
+project_root = Path(SPECPATH)
+opening_source = project_root / 'opening_presets.json'
+if not opening_source.is_file():
+    raise FileNotFoundError(opening_source)
 a = Analysis(
     ['run_chessbot.py'],
     pathex=[],
@@ -36,3 +41,8 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
 )
+
+# Keep user-edited opening lists when rebuilding into an existing distribution.
+opening_destination = Path(DISTPATH) / 'opening_presets.json'
+if not opening_destination.exists():
+    shutil.copy2(opening_source, opening_destination)

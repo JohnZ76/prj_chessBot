@@ -1,0 +1,241 @@
+{
+  "score": 24,
+  "score_version": "training-v2",
+  "mean_move_score": 26.5,
+  "worst_move_score": 11.9,
+  "evaluated_moves": 6,
+  "preset_plies": 5,
+  "total_plies": 17,
+  "player_side": "black",
+  "fen": "rn1k1bnr/pp1B2pp/3p4/2p5/8/2P2N2/PP1P1PPP/RNBQ1RK1 b - - 0 9",
+  "start_evaluation": {
+    "cp": -7,
+    "mate": null,
+    "text": "接近均势（你方视角 -0.07）"
+  },
+  "current_evaluation": {
+    "cp": -845,
+    "mate": null,
+    "text": "对方明显占优（你方视角 -8.45）"
+  },
+  "average_cp_loss": 148,
+  "mistake_count": 5,
+  "mistakes": [
+    {
+      "ply": 14,
+      "move_number": 7,
+      "san": "Bd7",
+      "best_san": "Qxe6",
+      "variation": "7...Qxe6 8.d4 8...Qd5 9.dxc5 9...Qxc5",
+      "quality": 11.9,
+      "cp_loss": 213,
+      "best_evaluation": {
+        "cp": -479,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -4.79）"
+      },
+      "actual_evaluation": {
+        "cp": -692,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -6.92）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 2.13 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 16,
+      "move_number": 8,
+      "san": "Qxd7",
+      "best_san": "a6",
+      "variation": "8...a6 9.Ba4 9...Nxd7 10.d4 10...Ngf6",
+      "quality": 14.4,
+      "cp_loss": 194,
+      "best_evaluation": {
+        "cp": -675,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -6.75）"
+      },
+      "actual_evaluation": {
+        "cp": -869,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -8.69）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 1.94 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 10,
+      "move_number": 5,
+      "san": "Qe7",
+      "best_san": "Bxe6",
+      "variation": "5...Bxe6 6.d4 6...Nf6 7.Bd3 7...Be7",
+      "quality": 19.8,
+      "cp_loss": 162,
+      "best_evaluation": {
+        "cp": -245,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -2.45）"
+      },
+      "actual_evaluation": {
+        "cp": -407,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -4.07）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 1.62 兵的局面评价；不等于实际丢失这些棋子。"
+    }
+  ],
+  "moves": [
+    {
+      "ply": 6,
+      "move_number": 3,
+      "san": "f5",
+      "best_san": "Nf6",
+      "variation": "3...Nf6 4.Bd3 4...Nc6 5.O-O 5...g6",
+      "quality": 23.0,
+      "cp_loss": 147,
+      "best_evaluation": {
+        "cp": -3,
+        "mate": null,
+        "text": "接近均势（你方视角 -0.03）"
+      },
+      "actual_evaluation": {
+        "cp": -150,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -1.50）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 1.47 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 8,
+      "move_number": 4,
+      "san": "e6",
+      "best_san": "Bxf5",
+      "variation": "4...Bxf5 5.d4",
+      "quality": 29.2,
+      "cp_loss": 123,
+      "best_evaluation": {
+        "cp": -143,
+        "mate": null,
+        "text": "对方稍好（你方视角 -1.43）"
+      },
+      "actual_evaluation": {
+        "cp": -266,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -2.66）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 1.23 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 10,
+      "move_number": 5,
+      "san": "Qe7",
+      "best_san": "Bxe6",
+      "variation": "5...Bxe6 6.d4 6...Nf6 7.Bd3 7...Be7",
+      "quality": 19.8,
+      "cp_loss": 162,
+      "best_evaluation": {
+        "cp": -245,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -2.45）"
+      },
+      "actual_evaluation": {
+        "cp": -407,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -4.07）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 1.62 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 12,
+      "move_number": 6,
+      "san": "Kd8",
+      "best_san": "Nc6",
+      "variation": "6...Nc6 7.O-O 7...a6 8.Ba4 8...b5",
+      "quality": 60.7,
+      "cp_loss": 50,
+      "best_evaluation": {
+        "cp": -413,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -4.13）"
+      },
+      "actual_evaluation": {
+        "cp": -463,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -4.63）"
+      },
+      "significant": false,
+      "reason": "相对最佳走法损失约 0.50 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 14,
+      "move_number": 7,
+      "san": "Bd7",
+      "best_san": "Qxe6",
+      "variation": "7...Qxe6 8.d4 8...Qd5 9.dxc5 9...Qxc5",
+      "quality": 11.9,
+      "cp_loss": 213,
+      "best_evaluation": {
+        "cp": -479,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -4.79）"
+      },
+      "actual_evaluation": {
+        "cp": -692,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -6.92）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 2.13 兵的局面评价；不等于实际丢失这些棋子。"
+    },
+    {
+      "ply": 16,
+      "move_number": 8,
+      "san": "Qxd7",
+      "best_san": "a6",
+      "variation": "8...a6 9.Ba4 9...Nxd7 10.d4 10...Ngf6",
+      "quality": 14.4,
+      "cp_loss": 194,
+      "best_evaluation": {
+        "cp": -675,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -6.75）"
+      },
+      "actual_evaluation": {
+        "cp": -869,
+        "mate": null,
+        "text": "对方明显占优（你方视角 -8.69）"
+      },
+      "significant": true,
+      "reason": "相对最佳走法损失约 1.94 兵的局面评价；不等于实际丢失这些棋子。"
+    }
+  ],
+  "observations": [
+    {
+      "title": "子力与物质",
+      "text": "你方物质 25，对方 38，差值 -13（兵=1，马/象=3，车=5，后=9）。受到攻击的子：无；受攻击不等于可以被免费吃掉。"
+    },
+    {
+      "title": "子力发展与活跃度",
+      "text": "原始四个轻子中，曾出动 1 个；仍在原位未出动：b8、f8、g8。发展未完成前重复移动轻子 0 次、走后 2 次；这些行为不直接扣分，也未必是错误。"
+    },
+    {
+      "title": "王的安全",
+      "text": "尚未易位；无易位权。王周围 2 个格子受对方攻击，这只是压力观察，不代表必然有战术威胁。"
+    },
+    {
+      "title": "中心与兵形",
+      "text": "中心四格受控数量：你方 2，对方 2。孤兵：无；叠兵所在列：无。这些结构需结合局面判断，不直接扣分。"
+    }
+  ],
+  "hints": [
+    "先回看第 7 回合的 Bd7，比较替代走法后的变化。"
+  ],
+  "warnings": [
+    "分数衡量本次决策表现，不是棋力等级。固定预算引擎分析可能有误差，复杂局面可重试复核。"
+  ],
+  "method": "训练评分 v2（自定义、尚未校准）：普通评价单步分=100×exp(-损失兵值)，损失兵值=max(0,最佳走法评价-实际走法评价)/100；同样损失在优势/劣势局面扣分相同。总分=平均单步分×80%+最差单步分×20%，四舍五入。允许原本可避免的强制将杀记0分；漏掉己方强制将杀但未允许对手强制将杀记40分；保持己方将杀或原本已无法避免被将杀，不因将杀距离变化额外扣分。将杀步骤不混入普通兵值平均损失。明显失误以损失至少1兵评价、漏掉己方将杀或允许对手强制将杀为标准，最多列出3步，按单步分由低到高排列。本地 Stockfish 满强度单线程，每次分析上限50000节点/深度18/0.4秒，先达到者为准。该分数不是准确率、胜率或棋力等级。"
+}

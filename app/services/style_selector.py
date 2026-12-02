@@ -72,14 +72,16 @@ def score_style_moves(
     weights: StyleWeights = StyleWeights(),
     style_side: StyleSide = "auto",
     random_seed: int | None = None,
+    style_only: bool = False,
 ) -> tuple[ScoredStyleMove, ...]:
     if not candidates:
         return ()
 
     style_profile = _as_style_profile(profile)
-    normalized_weights = weights.normalized()
+    normalized_weights = StyleWeights(0, 1, 0) if style_only else weights.normalized()
     rng = Random(random_seed)
-    candidates = _tactically_safe_candidates(candidates)
+    if not style_only:
+        candidates = _tactically_safe_candidates(candidates)
     engine_scores = _engine_scores(candidates)
     side = _resolve_style_side(board, style_side)
     side_profile = _with_feature_profile(style_profile.by_side[side])
@@ -91,7 +93,7 @@ def score_style_moves(
         feature_report = feature_analyzer.analyze(board, candidate)
         style_report = style_scorer.score(side_profile, feature_report)
         style_score = style_report.style_score
-        random_score = rng.random()
+        random_score = 0.0 if style_only else rng.random()
         scored.append(
             ScoredStyleMove(
                 candidate=candidate,
@@ -107,6 +109,10 @@ def score_style_moves(
                 style_report=style_report,
             )
         )
+
+    if style_only:
+        # Stable ties keep first-sampled order, never promote by engine score.
+        return tuple(sorted(scored, key=lambda item: item.style_score, reverse=True))
 
     return tuple(
         sorted(

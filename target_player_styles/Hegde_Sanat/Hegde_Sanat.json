@@ -1,0 +1,272 @@
+{
+  "ai_style_parameters": {
+    "white": {
+      "feature_preferences": {
+        "opening_first_move": 0.63,
+        "capture_when_available": 0.55,
+        "queen_trade": 0.51,
+        "castling": 0.49,
+        "simplification": 0.55,
+        "complexity": 0.62,
+        "king_attack": 0.56,
+        "piece_activity": 0.72,
+        "material_risk": 0.59,
+        "center_control": 0.69,
+        "checking_move": 0.53,
+        "threat_creation": 0.65
+      },
+      "feature_weights": {
+        "opening_first_move": 0.5,
+        "capture_when_available": 0.41,
+        "queen_trade": 0.33,
+        "castling": 0.35,
+        "simplification": 0.45,
+        "complexity": 0.55,
+        "king_attack": 0.42,
+        "piece_activity": 0.72,
+        "material_risk": 0.47,
+        "center_control": 0.65,
+        "checking_move": 0.35,
+        "threat_creation": 0.6
+      },
+      "style_summary": "A flexible central player who seeks active pieces and tactical counterplay while accepting practical exchanges.",
+      "preferred_plans": [
+        "Favor d4 and Bf4 setups while retaining alternative first moves.",
+        "Challenge the center with c4 and timely e4 or e5 advances.",
+        "Activate rooks on central and open files.",
+        "Use active minor pieces to create counterplay.",
+        "Accept exchanges when they preserve activity or improve the endgame."
+      ],
+      "avoidances": [
+        "Avoid passive piece placement.",
+        "Avoid unsupported sacrifices without concrete compensation.",
+        "Avoid treating delayed castling in forced lines as a general preference."
+      ]
+    },
+    "black": {
+      "feature_preferences": {
+        "opening_first_move": 0.77,
+        "capture_when_available": 0.55,
+        "queen_trade": 0.53,
+        "castling": 0.76,
+        "simplification": 0.54,
+        "complexity": 0.66,
+        "king_attack": 0.7,
+        "piece_activity": 0.75,
+        "material_risk": 0.58,
+        "center_control": 0.69,
+        "checking_move": 0.55,
+        "threat_creation": 0.71
+      },
+      "feature_weights": {
+        "opening_first_move": 0.64,
+        "capture_when_available": 0.4,
+        "queen_trade": 0.36,
+        "castling": 0.65,
+        "simplification": 0.43,
+        "complexity": 0.59,
+        "king_attack": 0.66,
+        "piece_activity": 0.76,
+        "material_risk": 0.46,
+        "center_control": 0.66,
+        "checking_move": 0.38,
+        "threat_creation": 0.67
+      },
+      "style_summary": "An active counterplayer who favors Sicilian structures, central breaks, and coordinated rook pressure against the king.",
+      "preferred_plans": [
+        "Meet e4 with Sicilian structures built around c5, Nc6, and e6.",
+        "Challenge d4 centers with Nf6, e6, d5, and c5.",
+        "Choose the castling side according to the pawn structure.",
+        "Coordinate rooks on open files and use rook lifts for kingside pressure.",
+        "Combine central breaks with threats against the enemy king.",
+        "Accept useful simplification after active counterplay."
+      ],
+      "avoidances": [
+        "Avoid passive defense without counterplay.",
+        "Avoid speculative material commitments without compensation.",
+        "Avoid maintaining tension when a favorable exchange improves coordination."
+      ]
+    }
+  },
+  "by_side": {
+    "white": {
+      "features": {
+        "opening_first_move": {
+          "profile_value": 0.63,
+          "weight": 0.5,
+          "confidence": 0.47,
+          "samples": 0
+        },
+        "capture_when_available": {
+          "profile_value": 0.55,
+          "weight": 0.41,
+          "confidence": 0.38,
+          "samples": 0
+        },
+        "queen_trade": {
+          "profile_value": 0.51,
+          "weight": 0.33,
+          "confidence": 0.28,
+          "samples": 0
+        },
+        "castling": {
+          "profile_value": 0.49,
+          "weight": 0.35,
+          "confidence": 0.3,
+          "samples": 0
+        },
+        "simplification": {
+          "profile_value": 0.55,
+          "weight": 0.45,
+          "confidence": 0.4,
+          "samples": 0
+        },
+        "complexity": {
+          "profile_value": 0.62,
+          "weight": 0.55,
+          "confidence": 0.42,
+          "samples": 0
+        },
+        "king_attack": {
+          "profile_value": 0.56,
+          "weight": 0.42,
+          "confidence": 0.32,
+          "samples": 0
+        },
+        "piece_activity": {
+          "profile_value": 0.72,
+          "weight": 0.72,
+          "confidence": 0.49,
+          "samples": 0
+        },
+        "material_risk": {
+          "profile_value": 0.59,
+          "weight": 0.47,
+          "confidence": 0.35,
+          "samples": 0
+        },
+        "center_control": {
+          "profile_value": 0.69,
+          "weight": 0.65,
+          "confidence": 0.49,
+          "samples": 0
+        },
+        "checking_move": {
+          "profile_value": 0.53,
+          "weight": 0.35,
+          "confidence": 0.3,
+          "samples": 0
+        },
+        "threat_creation": {
+          "profile_value": 0.65,
+          "weight": 0.6,
+          "confidence": 0.43,
+          "samples": 0
+        }
+      },
+      "style_summary": "A flexible central player who seeks active pieces and tactical counterplay while accepting practical exchanges.",
+      "preferred_plans": [
+        "Favor d4 and Bf4 setups while retaining alternative first moves.",
+        "Challenge the center with c4 and timely e4 or e5 advances.",
+        "Activate rooks on central and open files.",
+        "Use active minor pieces to create counterplay.",
+        "Accept exchanges when they preserve activity or improve the endgame."
+      ],
+      "avoidances": [
+        "Avoid passive piece placement.",
+        "Avoid unsupported sacrifices without concrete compensation.",
+        "Avoid treating delayed castling in forced lines as a general preference."
+      ]
+    },
+    "black": {
+      "features": {
+        "opening_first_move": {
+          "profile_value": 0.77,
+          "weight": 0.64,
+          "confidence": 0.49,
+          "samples": 0
+        },
+        "capture_when_available": {
+          "profile_value": 0.55,
+          "weight": 0.4,
+          "confidence": 0.39,
+          "samples": 0
+        },
+        "queen_trade": {
+          "profile_value": 0.53,
+          "weight": 0.36,
+          "confidence": 0.33,
+          "samples": 0
+        },
+        "castling": {
+          "profile_value": 0.76,
+          "weight": 0.65,
+          "confidence": 0.54,
+          "samples": 0
+        },
+        "simplification": {
+          "profile_value": 0.54,
+          "weight": 0.43,
+          "confidence": 0.39,
+          "samples": 0
+        },
+        "complexity": {
+          "profile_value": 0.66,
+          "weight": 0.59,
+          "confidence": 0.46,
+          "samples": 0
+        },
+        "king_attack": {
+          "profile_value": 0.7,
+          "weight": 0.66,
+          "confidence": 0.49,
+          "samples": 0
+        },
+        "piece_activity": {
+          "profile_value": 0.75,
+          "weight": 0.76,
+          "confidence": 0.53,
+          "samples": 0
+        },
+        "material_risk": {
+          "profile_value": 0.58,
+          "weight": 0.46,
+          "confidence": 0.37,
+          "samples": 0
+        },
+        "center_control": {
+          "profile_value": 0.69,
+          "weight": 0.66,
+          "confidence": 0.5,
+          "samples": 0
+        },
+        "checking_move": {
+          "profile_value": 0.55,
+          "weight": 0.38,
+          "confidence": 0.34,
+          "samples": 0
+        },
+        "threat_creation": {
+          "profile_value": 0.71,
+          "weight": 0.67,
+          "confidence": 0.5,
+          "samples": 0
+        }
+      },
+      "style_summary": "An active counterplayer who favors Sicilian structures, central breaks, and coordinated rook pressure against the king.",
+      "preferred_plans": [
+        "Meet e4 with Sicilian structures built around c5, Nc6, and e6.",
+        "Challenge d4 centers with Nf6, e6, d5, and c5.",
+        "Choose the castling side according to the pawn structure.",
+        "Coordinate rooks on open files and use rook lifts for kingside pressure.",
+        "Combine central breaks with threats against the enemy king.",
+        "Accept useful simplification after active counterplay."
+      ],
+      "avoidances": [
+        "Avoid passive defense without counterplay.",
+        "Avoid speculative material commitments without compensation.",
+        "Avoid maintaining tension when a favorable exchange improves coordination."
+      ]
+    }
+  }
+}

@@ -247,6 +247,7 @@ def home() -> str:
       gap: 10px;
       margin: 4px 0 14px;
     }
+    .game-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     button.command {
       min-height: 40px;
       border: 0;
@@ -281,6 +282,23 @@ def home() -> str:
       line-height: 1.45;
     }
     .log strong { color: var(--ink); }
+    .opening-presets-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .opening-presets-note.has-errors {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--danger);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px;
+      background: #f9fbfb;
+    }
     .error { color: var(--danger); }
     .promotion {
       display: none;
@@ -348,6 +366,15 @@ def home() -> str:
             <button id="save-game" type="button" class="command secondary" title="保存当前棋局 PGN。Save the current game PGN.">保存棋局 / Save game</button>
           </div>
           <textarea id="pgn-move-list" class="move-list-output" readonly aria-readonly="true" placeholder="棋局步骤会显示在这里。PGN moves appear here."></textarea>
+          <div class="actions">
+            <button id="opening-report" type="button" class="command secondary">开局表现分析 / Opening report</button>
+            <button id="resume-report" type="button" class="command" hidden>继续对局 / Resume</button>
+          </div>
+          <section id="opening-report-panel" hidden aria-label="开局训练报告">
+            <strong>开局训练报告 / Opening training report</strong>
+            <div id="opening-report-note" class="opening-presets-note" role="status"></div>
+            <textarea id="opening-report-output" readonly aria-label="开局训练报告内容" style="min-height: 420px; white-space: pre-wrap;"></textarea>
+          </section>
         </div>
       </section>
 
@@ -362,9 +389,24 @@ def home() -> str:
             <input id="increment-seconds" type="number" min="0" max="180" step="1" value="0" placeholder="0" title="Seconds added to the mover's clock after each move.">
           </label>
         </div>
-        <div class="actions">
+        <div>指定开局 / Opening (SAN，可留空)</div>
+        <label>常见开局 / Common openings
+          <select id="opening-preset"><option value="">自定义 / Custom</option></select>
+        </label>
+        <div id="opening-presets-note" class="opening-presets-note" role="status">正在加载常见开局…</div>
+        <textarea id="opening-moves" aria-label="指定开局 / Opening" rows="3" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"></textarea>
+        <div class="grid">
+          <select id="opening-preview-mode" aria-label="开局预览方式">
+            <option value="instant" selected>直接进入</option>
+            <option value="step">逐步播放</option>
+          </select>
+          <button id="preview-opening" type="button" class="command secondary">预览开局 / Preview opening</button>
+        </div>
+        <div class="actions game-actions">
           <button id="new-game" type="button" class="command" title="重新开始一盘棋。Start a new game from the initial position.">新开局 / New game</button>
+          <button id="reset-board" type="button" class="command secondary" title="刷新页面并重置棋盘。Reload the page and reset the board.">重置棋盘 / Reset board</button>
           <button id="flip-board" type="button" class="command secondary" title="翻转棋盘视角，不改变当前局面。Flip the board view without changing the position.">翻转棋盘 / Flip board</button>
+          <button id="retry-bot" type="button" class="command secondary" hidden>重试机器人 / Retry bot</button>
         </div>
         <label title="选择玩家实际执白还是执黑。Choose whether the player plays White or Black.">
           玩家执棋方 / Player side
@@ -433,6 +475,7 @@ def home() -> str:
             <input id="time-limit" type="number" min="0.01" max="10" step="0.01" value="0.2" placeholder="0.01 ~ 10" title="每步给 Stockfish 的思考时间；越大通常越强但等待更久。Thinking time per move for Stockfish; higher is usually stronger but slower.">
           </label>
         </div>
+        <p class="muted">简单至困难：在所选难度的走法中按棋手风格选择，每步可能等待数秒。候选数量和下方权重仅用于专家档。<br>Easy to Hard: choose by player style among moves sampled at the selected difficulty; replies may take several seconds. Candidate count and weights below apply only to Expert.</p>
         <div class="grid">
           <label title="范围：0 到 1。引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Range: 0 to 1. Engine strength weight; closer to 1 favors Stockfish recommendations more.">
             引擎权重 / Engine weight (0 ~ 1)
@@ -513,14 +556,103 @@ def home() -> str:
     let selected = null;
     let pendingPromotion = null;
     let isBusy = false;
+    let pendingBotTurn = null;
     let isFlipped = false;
     let botFeatureMoveCount = 0;
     let moveHistory = [];
     let bestReplyHistory = [];
     let activeTargetPlayerProfile = null;
     let gameStarted = false;
+    let gamePlayerSide = "white";
+    let presetPgnText = "";
+    let reportPaused = false;
+    let reportResumeSide = null;
+    let reportFen = null;
     let clockTimer = null;
     let clocks = createClockState();
+    const openingPresetEl = document.querySelector("#opening-preset");
+    const openingMovesEl = document.querySelector("#opening-moves");
+    const openingPresetsNoteEl = document.querySelector("#opening-presets-note");
+    let openingPresets = [];
+    openingPresetEl.addEventListener("change", selectOpeningPreset);
+    openingMovesEl.addEventListener("input", editOpeningMoves);
+    document.querySelector("#preview-opening").addEventListener("click", previewOpening);
+
+    async function previewOpening() {
+      if (isBusy || gameStarted) return;
+      isBusy = true;
+      render();
+      try {
+        const body = await validateOpening();
+        selected = null;
+        pendingPromotion = null;
+        promotionEl.classList.remove("open");
+        isFlipped = playerSideEl.value === "black";
+        if (document.querySelector("#opening-preview-mode").value === "step") {
+          game = {fen: START_FEN, turn: "white", legalMoves: START_LEGAL_MOVES, isGameOver: false};
+          render();
+          statusEl.textContent = "正在播放指定开局…";
+          for (let index = 0; index < body.frames.length; index++) {
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            game = openingState(body.frames[index]);
+            render();
+            statusEl.textContent = `开局预览 ${index + 1}/${body.frames.length}：${body.moves[index].san}`;
+          }
+        }
+        game = openingState(body);
+        render();
+        statusEl.textContent = body.status;
+        logEl.textContent = "开局预览完成。点击新开局开始对弈。";
+      } catch (error) {
+        statusEl.textContent = "开局校验失败。";
+        logEl.textContent = error.message;
+      } finally { isBusy = false; render(); }
+    }
+
+    function selectOpeningPreset() {
+      const preset = openingPresets.find(item => item.id === openingPresetEl.value);
+      openingMovesEl.value = preset ? preset.moves : "";
+    }
+
+    function editOpeningMoves() {
+      openingPresetEl.value = "";
+    }
+
+    async function loadOpeningPresets() {
+      try {
+        const response = await fetch("/engine/opening-presets", {cache: "no-store"});
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || "Loading openings failed");
+        openingPresets = body.openings;
+        for (const preset of openingPresets) {
+          const option = document.createElement("option");
+          option.value = preset.id;
+          option.textContent = preset.name;
+          openingPresetEl.appendChild(option);
+        }
+        openingPresetsNoteEl.classList.toggle("has-errors", body.warnings.length > 0);
+        openingPresetsNoteEl.textContent = body.warnings.length
+          ? body.warnings.join("\\n")
+          : `已加载 ${openingPresets.length} 个常见开局，可选择后继续编辑步骤。`;
+      } catch (error) {
+        openingPresetsNoteEl.classList.add("has-errors");
+        openingPresetsNoteEl.textContent = `常见开局加载失败，仍可自定义输入。${error.message}`;
+      }
+    }
+
+    function openingState(body) {
+      return {fen: body.fen, turn: body.turn, legalMoves: body.legal_moves, isGameOver: body.is_game_over};
+    }
+
+    async function validateOpening() {
+      const response = await fetch("/engine/opening", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({moves_text: document.querySelector("#opening-moves").value, player_side: playerSideEl.value})
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.detail || "Opening validation failed");
+      return body;
+    }
 
     const FEATURE_LABELS = {
       opening_first_move: "开局首着 / Opening first move",
@@ -550,10 +682,21 @@ def home() -> str:
     };
 
     document.querySelector("#new-game").addEventListener("click", resetGame);
+    document.querySelector("#retry-bot").addEventListener("click", () => {
+      if (!isBusy && pendingBotTurn && !game.isGameOver && !clocks.flagged) {
+        startTurnClock(game.turn);
+        playBotOpeningMove();
+      }
+    });
+    document.querySelector("#reset-board").addEventListener("click", () => window.location.reload());
+    document.querySelector("#opening-report").addEventListener("click", analyzeOpeningReport);
+    document.querySelector("#resume-report").addEventListener("click", resumeAfterReport);
     saveGameButton.addEventListener("click", saveGame);
     document.querySelector("#analyze-style").addEventListener("click", analyzeStyleProfile);
     document.querySelector("#confirm-manual-style").addEventListener("click", confirmManualStyle);
     styleWeightEl.addEventListener("input", syncEngineWeightFromStyle);
+    document.querySelector("#bot-difficulty").addEventListener("change", updateDifficultyControls);
+    updateDifficultyControls();
     styleToolEl.addEventListener("change", () => {
       manualStylePanelEl.style.display = styleToolEl.value === "manual" ? "grid" : "none";
     });
@@ -584,6 +727,7 @@ def home() -> str:
     statusEl.textContent = "Press New game to start.";
     logEl.textContent = "Press New game to start the clock and begin play.";
     loadTargetPlayers();
+    loadOpeningPresets();
 
     async function loadTargetPlayers() {
       try {
@@ -664,8 +808,113 @@ def home() -> str:
       styleAnalysisResultEl.value = formatTargetPlayerProfileResult(activeTargetPlayerProfile);
     }
 
+    function clearOpeningReport() {
+      reportPaused = false;
+      reportResumeSide = null;
+      reportFen = null;
+      document.querySelector("#opening-report-panel").hidden = true;
+      document.querySelector("#resume-report").hidden = true;
+    }
+
+    function resumeAfterReport() {
+      if (isBusy || !reportPaused) return;
+      reportPaused = false;
+      if (reportResumeSide && !game.isGameOver && !clocks.flagged) startTurnClock(reportResumeSide);
+      reportResumeSide = null;
+      document.querySelector("#resume-report").hidden = true;
+      render();
+    }
+
+    function formatOpeningReport(body) {
+      const pair = (zh, en) => en ? `${zh}\\n${en}` : zh;
+      const side = body.player_side === "white" ? "White" : "Black";
+      const loss = body.average_cp_loss === null ? null : (body.average_cp_loss / 100).toFixed(2);
+      const rows = [
+        `本次走子质量 / Move quality：${body.score === null ? "暂无评分 / Not scored" : body.score + "/100"}`,
+        pair(`评估${body.player_side === "white" ? "白方" : "黑方"}实际走子 ${body.evaluated_moves} 步；排除预设 ${body.preset_plies} 步；截止第 ${body.total_plies} 个半回合。`,
+          `Scored ${body.evaluated_moves} actual ${side} moves; excluded ${body.preset_plies} preset plies; snapshot after ply ${body.total_plies}.`),
+        body.score === null ? pair("尚无你实际走出的步骤，暂不评分。", "No actual player moves to score yet.")
+          : pair(`明显失误 ${body.mistake_count} 次；普通评价步骤的平均损失 ${loss === null ? "不适用" : loss + " 兵"}。`,
+            `Significant mistakes: ${body.mistake_count}; average loss for ordinary evaluations: ${loss === null ? "not applicable" : loss + " pawns"}.`),
+        body.score === null ? "" : pair(`评分 v2：平均单步分 ${body.mean_move_score} × 80% + 最差单步分 ${body.worst_move_score} × 20%。`,
+          `Score v2: mean move score ${body.mean_move_score} × 80% + worst move score ${body.worst_move_score} × 20%.`),
+        "", "单步评分 / Move-by-move scores：",
+        ...body.moves.map(item => pair(`第 ${item.move_number} 回合 ${item.san}：${item.cp_loss === null ? "将杀情况单独评分" : "评价损失 " + (item.cp_loss / 100).toFixed(2) + " 兵"}，${item.quality}/100`,
+          `Move ${item.move_number}, ${item.san}: ${item.cp_loss === null ? "mate scored separately" : "evaluation loss " + (item.cp_loss / 100).toFixed(2) + " pawns"}; ${item.quality}/100`)),
+        "", "一、明显的失误步骤 / 1. Significant mistakes"
+      ];
+      if (!body.mistakes.length) rows.push(body.evaluated_moves
+        ? pair("本次未发现达到报告标准的明显失误。", "No significant mistakes meeting this report's threshold were found.")
+        : pair("暂无可分析的实际走子。", "No actual player moves to analyze yet."));
+      for (const item of body.mistakes) {
+        rows.push(pair(`第 ${item.move_number} 回合 ${item.san}：${item.reason}`,
+          item.reason_en ? `Move ${item.move_number}, ${item.san}: ${item.reason_en}` : ""),
+          `替代走法 / Alternative：${item.best_san}；参考变化 / Suggested line：${item.variation}`);
+      }
+      rows.push("", "二、当前局面评价 / 2. Current position",
+        pair(`训练起点：${body.start_evaluation.text}`, body.start_evaluation.text_en ? `Starting position: ${body.start_evaluation.text_en}` : ""),
+        pair(`当前局面：${body.current_evaluation.text}`, body.current_evaluation.text_en ? `Current position: ${body.current_evaluation.text_en}` : ""));
+      for (const item of body.observations) rows.push("", pair(`${item.title}：${item.text}`, item.text_en ? `${item.title_en}: ${item.text_en}` : ""));
+      rows.push("", "三、有限的提示 / 3. Focused tips",
+        ...body.hints.map((hint, index) => pair(`${index + 1}. ${hint}`, (body.hints_en || [])[index])),
+        "", "说明 / Notes", ...body.warnings.map((warning, index) => pair(warning, (body.warnings_en || [])[index])),
+        "", "分析方法 / Analysis method：", pair(body.method, body.method_en));
+      return rows.join("\\n");
+    }
+
+    async function analyzeOpeningReport() {
+      if (isBusy || !gameStarted) return;
+      if (!reportPaused) {
+        reportResumeSide = clocks.runningSide;
+        stopClock();
+        reportPaused = true;
+        if (clocks.flagged) handleClockFlag(clocks.flagged);
+      }
+      selected = null;
+      pendingPromotion = null;
+      promotionEl.classList.remove("open");
+      isBusy = true;
+      const panel = document.querySelector("#opening-report-panel");
+      const output = document.querySelector("#opening-report-output");
+      panel.hidden = false;
+      reportFen = null;
+      output.value = "正在用本地 Stockfish 逐步分析，请稍候。棋钟已暂停；步骤较多时分析需要更长时间。\\nAnalyzing with local Stockfish. Clocks are paused; longer games take more time.";
+      render();
+      try {
+        const response = await fetch("/engine/opening-report", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({fen: game.fen, played_pgn_text: pgnMoveListEl.value,
+            preset_pgn_text: presetPgnText, player_side: gamePlayerSide})
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || "Report analysis failed");
+        output.value = formatOpeningReport(body);
+        reportFen = body.fen;
+      } catch (error) {
+        output.value = `报告生成失败 / Report failed：${error.message}。\\n可重试，或点击继续对局。 / Retry or click Resume to continue playing.`;
+      } finally {
+        isBusy = false;
+        document.querySelector("#resume-report").hidden = game.isGameOver || Boolean(clocks.flagged);
+        render();
+      }
+    }
+
     async function resetGame() {
+      if (isBusy) return;
+      isBusy = true;
+      let opening;
+      try { opening = await validateOpening(); }
+      catch (error) {
+        statusEl.textContent = "开局校验失败。";
+        logEl.textContent = error.message;
+        isBusy = false;
+        return;
+      }
       stopClock();
+      clearOpeningReport();
+      gamePlayerSide = playerSideEl.value;
+      pendingBotTurn = null;
+      presetPgnText = opening.moves.map(move => move.san).join(" ");
       initializeClocksFromControls();
       gameStarted = true;
       game = {
@@ -686,15 +935,38 @@ def home() -> str:
       logEl.textContent = "Select a white piece, then choose a destination square.";
       statusEl.textContent = "White to move.";
       promotionEl.classList.remove("open");
+      isFlipped = playerSideEl.value === "black";
+      for (const move of opening.moves) {
+        appendBotOnlyPgnMove({bot_san: move.san}, move.side);
+      }
+      game = openingState(opening);
+      isBusy = false;
+      statusEl.textContent = opening.status;
+      logEl.textContent = opening.is_game_over ? opening.status : "指定开局已就绪，按当前轮次继续对弈。";
       render();
+      if (game.isGameOver) return;
       startTurnClock(game.turn);
-      if (playerSideEl.value === "black") {
-        isFlipped = true;
+      if (game.turn !== playerSideEl.value) {
         await playBotOpeningMove();
       }
     }
 
     function render() {
+      const retryBot = document.querySelector("#retry-bot");
+      retryBot.hidden = !pendingBotTurn || isBusy || reportPaused || game.isGameOver || !!clocks.flagged;
+      retryBot.disabled = isBusy;
+      document.querySelector("#new-game").disabled = isBusy;
+      document.querySelector("#preview-opening").disabled = isBusy || gameStarted;
+      document.querySelector("#opening-preview-mode").disabled = isBusy;
+      openingPresetEl.disabled = isBusy;
+      openingMovesEl.disabled = isBusy;
+      document.querySelector("#opening-report").disabled = isBusy || !gameStarted;
+      document.querySelector("#opening-report-note").textContent = reportFen
+        ? (reportFen === game.fen
+          ? (reportPaused && !game.isGameOver ? "当前局面报告；棋钟暂停，点击继续对局。 / Current report; clocks paused. Click Resume." : "报告对应当前局面。 / Report matches the current position.")
+          : "棋局已更新，可重新分析。 / Position changed; analyze again to update the report.")
+        : "";
+      playerSideEl.disabled = isBusy;
       const pieces = parseFen(game.fen);
       const squares = boardSquares();
       renderBoardLabels();
@@ -706,7 +978,7 @@ def home() -> str:
         button.type = "button";
         button.className = `square ${squareColor(square)}`;
         button.dataset.square = square;
-        button.disabled = isBusy;
+        button.disabled = isBusy || reportPaused;
         button.textContent = piece ? PIECES[piece] : "";
         if (selected === square) {
           button.classList.add("selected");
@@ -753,7 +1025,7 @@ def home() -> str:
         logEl.textContent = "Press New game to start the clock and begin play.";
         return;
       }
-      if (isBusy || game.isGameOver || clocks.flagged) {
+      if (isBusy || pendingBotTurn || reportPaused || game.isGameOver || clocks.flagged) {
         return;
       }
 
@@ -896,6 +1168,13 @@ def home() -> str:
         logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
       } finally {
         saveGameButton.disabled = false;
+      }
+    }
+
+    function updateDifficultyControls() {
+      const limited = Number(document.querySelector("#bot-difficulty").value) < 20;
+      for (const control of [engineWeightEl, styleWeightEl, randomWeightEl, document.querySelector("#count")]) {
+        control.disabled = limited;
       }
     }
 
@@ -1100,8 +1379,8 @@ def home() -> str:
       startTurnClock(botSideBeforeMove);
       isBusy = true;
       promotionEl.classList.remove("open");
-      statusEl.textContent = "Validating move and waiting for the bot...";
-      logEl.textContent = "Thinking.";
+      statusEl.textContent = "正在确认落子 / Confirming move...";
+      logEl.textContent = "正在确认你的走法 / Confirming your move.";
       render();
 
       const payload = {
@@ -1122,7 +1401,7 @@ def home() -> str:
       }
 
       try {
-        const response = await fetch("/engine/play-turn/from-pgn", {
+        const response = await fetch("/engine/player-move", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify(payload)
@@ -1131,11 +1410,6 @@ def home() -> str:
         if (!response.ok) {
           throw new Error(body.detail || "Move failed");
         }
-        if (clocks.flagged) {
-          handleClockFlag(clocks.flagged);
-          return;
-        }
-
         game = {
           fen: body.fen,
           turn: body.turn,
@@ -1143,23 +1417,32 @@ def home() -> str:
           isGameOver: body.is_game_over
         };
         playerMoveEl.textContent = body.player_san;
-        botMoveEl.textContent = body.bot_san || "-";
+        botMoveEl.textContent = "-";
         statusEl.textContent = body.status;
-        logEl.innerHTML = renderLog(body);
         appendPgnMove(body, playerSideBeforeMove);
-        appendBotFeatureLog(body);
-        recordHumanMoveAnalysis(body);
-        recordBestReplies(body);
-        if (body.bot_san) {
-          finishMoveClock(botSideBeforeMove);
-        } else {
-          pauseClockWithoutElapsed();
+        recordHumanMoveAnalysis({player_move_analysis: {
+          move_number: body.player_move_number, move: body.player_move,
+          san: body.player_san, score_cp: null, mate_in: null, pv: []
+        }});
+        selected = null;
+        pendingPromotion = null;
+        if (clocks.flagged) {
+          handleClockFlag(clocks.flagged);
+          return;
         }
-        if (body.is_game_over || clocks.flagged) {
+        if (body.is_game_over) {
+          logEl.innerHTML = renderLog(body);
           stopClock();
-        } else {
-          startTurnClock(body.turn);
+          return;
         }
+        pendingBotTurn = {
+          player: body,
+          payload: {...payload, fen: body.fen, played_pgn_text: pgnMoveListEl.value,
+            previous_fen: payload.fen, previous_move: move}
+        };
+        // Paint the confirmed human move before any Stockfish work starts.
+        render();
+        await playBotOpeningMove();
       } catch (error) {
         restoreClockState(clockSnapshot);
         startTurnClock(playerSideBeforeMove);
@@ -1173,10 +1456,10 @@ def home() -> str:
 
     async function playBotOpeningMove() {
       const botSideBeforeMove = game.turn;
-      const clockSnapshot = snapshotClockState();
       isBusy = true;
-      statusEl.textContent = "Bot is making the first move...";
-      logEl.textContent = "Thinking.";
+      statusEl.textContent = "机器人思考中 / Bot is thinking...";
+      botMoveEl.textContent = "思考中 / Thinking...";
+      logEl.textContent = "正在等待机器人回应。 / Waiting for the bot's reply.";
       render();
 
       const payload = {
@@ -1194,12 +1477,16 @@ def home() -> str:
       if (randomSeed) {
         payload.random_seed = Number(randomSeed);
       }
+      if (!pendingBotTurn) {
+        pendingBotTurn = {payload, player: null};
+      }
+      const turnRequest = pendingBotTurn;
 
       try {
         const response = await fetch("/engine/bot-turn/from-pgn", {
           method: "POST",
           headers: {"Content-Type": "application/json"},
-          body: JSON.stringify(payload)
+          body: JSON.stringify(turnRequest.payload)
         });
         const body = await response.json();
         if (!response.ok) {
@@ -1216,13 +1503,17 @@ def home() -> str:
           legalMoves: body.legal_moves,
           isGameOver: body.is_game_over
         };
-        playerMoveEl.textContent = "-";
+        playerMoveEl.textContent = turnRequest.player ? turnRequest.player.player_san : "-";
         botMoveEl.textContent = body.bot_san || "-";
         statusEl.textContent = body.status;
-        logEl.innerHTML = `<div><strong>Bot:</strong> ${escapeHtml(body.bot_san || "-")} (${escapeHtml(body.bot_move || "-")})</div><div><strong>Next:</strong> ${title(body.turn)} to move.</div>`;
-        appendBotOnlyPgnMove(body, "white");
+        logEl.innerHTML = turnRequest.player
+          ? renderLog({...turnRequest.player, ...body})
+          : `<div><strong>Bot:</strong> ${escapeHtml(body.bot_san || "-")} (${escapeHtml(body.bot_move || "-")})</div><div><strong>Next:</strong> ${title(body.turn)} to move.</div>`;
+        appendBotOnlyPgnMove(body, botSideBeforeMove);
         appendBotFeatureLog({bot_san: body.bot_san, bot_move: body.bot_move, bot_candidates: body.bot_candidates});
+        recordHumanMoveAnalysis(body);
         recordBestReplies(body);
+        pendingBotTurn = null;
         if (body.bot_san) {
           finishMoveClock(botSideBeforeMove);
         } else {
@@ -1234,9 +1525,11 @@ def home() -> str:
           startTurnClock(body.turn);
         }
       } catch (error) {
-        restoreClockState(clockSnapshot);
-        startTurnClock(botSideBeforeMove);
-        statusEl.textContent = "Bot opening move failed.";
+        // The human move is already committed. Keep it and allow only the bot
+        // request to be retried; don't refund thinking time or duplicate PGN.
+        stopClock();
+        botMoveEl.textContent = "回应失败 / Reply failed";
+        statusEl.textContent = "机器人回应失败，可点击重试 / Bot reply failed; retry available.";
         logEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
       } finally {
         isBusy = false;
@@ -1279,6 +1572,7 @@ def home() -> str:
     }
 
     function startTurnClock(side) {
+      if (reportPaused) return;
       if (!gameStarted) {
         pauseClockWithoutElapsed();
         return;
@@ -1517,7 +1811,7 @@ def home() -> str:
       }
 
       const record = bestReplyHistory[bestReplyHistory.length - 1];
-      if (record.human_move) {
+      if (record.human_move && record.human_move !== body.player_move_analysis.move) {
         return;
       }
 

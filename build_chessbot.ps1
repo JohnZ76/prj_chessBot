@@ -42,11 +42,7 @@ try {
     & $PythonExe -m PyInstaller `
         --clean `
         --noconfirm `
-        --onefile `
-        --name ChessBot `
-        --add-binary "$StockfishExe;." `
-        --add-data "target_player_styles;target_player_styles" `
-        run_chessbot.py
+        ChessBot.spec
 
     if ($LASTEXITCODE -ne 0) {
         throw "PyInstaller build failed."
@@ -60,6 +56,7 @@ try {
     Write-Host ""
     Write-Host "Build complete:"
     Write-Host $BuiltFile.FullName
+    Write-Host "Opening list (existing edits preserved): $(Join-Path $ProjectRoot 'dist\opening_presets.json')"
     Write-Host ("Size: {0:N1} MB" -f ($BuiltFile.Length / 1MB))
 }
 finally {

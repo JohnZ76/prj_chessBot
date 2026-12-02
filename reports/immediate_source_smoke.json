@@ -1,0 +1,7 @@
+{
+  "human_ack_ms": 5.2566000376828015,
+  "bot_reply_ms": 5758.837500005029,
+  "human_san": "e4",
+  "bot_san": "c5",
+  "mode": "source TestClient + real Stockfish; packaged endpoint code verified; packaged startup not attempted because port 8000 is occupied"
+}
