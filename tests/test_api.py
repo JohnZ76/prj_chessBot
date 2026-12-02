@@ -53,7 +53,8 @@ def test_home_page_has_pgn_text_form() -> None:
     assert 'name="pgn_text"' in response.text
     assert 'name="style_side"' not in response.text
     assert "<textarea" in response.text
-    assert "/engine/play-turn/from-pgn" in response.text
+    assert "/engine/player-move" in response.text
+    assert "/engine/bot-turn/from-pgn" in response.text
     assert "PGN 风格来源 / PGN style source" in response.text
     assert "思考时间 / Time limit (0.01 ~ 10 秒 / sec)" in response.text
     assert "引擎权重 / Engine weight (0 ~ 1)" in response.text

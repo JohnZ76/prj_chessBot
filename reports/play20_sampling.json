@@ -1,0 +1,1781 @@
+{
+  "engine": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "skill_level": 10,
+  "samples_per_position": 20,
+  "time_limit_seconds": 0.2,
+  "depth": 12,
+  "threads": 1,
+  "hash_mb": 16,
+  "method": "Actual python-chess play(); fresh engine process each call; native MultiPV default; independent new run, not appended to previous samples",
+  "results": [
+    {
+      "name": "初始局面",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "samples": [
+        {
+          "call": 1,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 103.26409997651353,
+          "total_ms": 392.845899972599
+        },
+        {
+          "call": 2,
+          "move": "c2c4",
+          "san": "c4",
+          "search_ms": 102.76999999769032,
+          "total_ms": 372.68430000403896
+        },
+        {
+          "call": 3,
+          "move": "g1f3",
+          "san": "Nf3",
+          "search_ms": 111.60810000728816,
+          "total_ms": 375.1674000523053
+        },
+        {
+          "call": 4,
+          "move": "g1f3",
+          "san": "Nf3",
+          "search_ms": 103.21380000095814,
+          "total_ms": 374.19330002740026
+        },
+        {
+          "call": 5,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 111.85909999767318,
+          "total_ms": 374.9595999834128
+        },
+        {
+          "call": 6,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 111.96860001655295,
+          "total_ms": 381.7144999629818
+        },
+        {
+          "call": 7,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 105.12459999881685,
+          "total_ms": 374.55680000130087
+        },
+        {
+          "call": 8,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 105.97599996253848,
+          "total_ms": 375.58310001622885
+        },
+        {
+          "call": 9,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 101.233699999284,
+          "total_ms": 364.85300003550947
+        },
+        {
+          "call": 10,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 104.36709999339655,
+          "total_ms": 360.5243999627419
+        },
+        {
+          "call": 11,
+          "move": "g1f3",
+          "san": "Nf3",
+          "search_ms": 106.96910001570359,
+          "total_ms": 371.5476000215858
+        },
+        {
+          "call": 12,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 102.14729997096583,
+          "total_ms": 368.6175999464467
+        },
+        {
+          "call": 13,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 105.40589998709038,
+          "total_ms": 373.16220003413036
+        },
+        {
+          "call": 14,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 106.16000002482906,
+          "total_ms": 369.60889998590574
+        },
+        {
+          "call": 15,
+          "move": "g1f3",
+          "san": "Nf3",
+          "search_ms": 102.251400006935,
+          "total_ms": 359.53379998682067
+        },
+        {
+          "call": 16,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 100.06949998205528,
+          "total_ms": 360.321499989368
+        },
+        {
+          "call": 17,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 113.17579995375127,
+          "total_ms": 374.1581999929622
+        },
+        {
+          "call": 18,
+          "move": "g1f3",
+          "san": "Nf3",
+          "search_ms": 100.3352000261657,
+          "total_ms": 368.0480999755673
+        },
+        {
+          "call": 19,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 99.13319995393977,
+          "total_ms": 365.3733999817632
+        },
+        {
+          "call": 20,
+          "move": "e2e4",
+          "san": "e4",
+          "search_ms": 100.41870002169162,
+          "total_ms": 369.21189998975024
+        }
+      ],
+      "unique_counts": {
+        "5": 4,
+        "10": 4,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "e2e4",
+          "san": "e4",
+          "count": 8,
+          "first_call": 1
+        },
+        {
+          "move": "c2c4",
+          "san": "c4",
+          "count": 1,
+          "first_call": 2
+        },
+        {
+          "move": "g1f3",
+          "san": "Nf3",
+          "count": 5,
+          "first_call": 3
+        },
+        {
+          "move": "d2d4",
+          "san": "d4",
+          "count": 6,
+          "first_call": 5
+        }
+      ],
+      "total_ms": 7426.665499922819
+    },
+    {
+      "name": "开放开局",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+      "samples": [
+        {
+          "call": 1,
+          "move": "f1c4",
+          "san": "Bc4",
+          "search_ms": 204.1915000299923,
+          "total_ms": 474.4804999791086
+        },
+        {
+          "call": 2,
+          "move": "b1c3",
+          "san": "Nc3",
+          "search_ms": 203.36330001009628,
+          "total_ms": 469.2660000291653
+        },
+        {
+          "call": 3,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 203.42320000054315,
+          "total_ms": 469.62189994519576
+        },
+        {
+          "call": 4,
+          "move": "b1c3",
+          "san": "Nc3",
+          "search_ms": 203.11790000414476,
+          "total_ms": 477.15099999913946
+        },
+        {
+          "call": 5,
+          "move": "f1b5",
+          "san": "Bb5",
+          "search_ms": 202.47940003173426,
+          "total_ms": 459.47320002596825
+        },
+        {
+          "call": 6,
+          "move": "f1c4",
+          "san": "Bc4",
+          "search_ms": 203.87839997420087,
+          "total_ms": 465.55379999335855
+        },
+        {
+          "call": 7,
+          "move": "b1c3",
+          "san": "Nc3",
+          "search_ms": 203.85510002961382,
+          "total_ms": 463.96520000416785
+        },
+        {
+          "call": 8,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 204.1606000275351,
+          "total_ms": 464.08740000333637
+        },
+        {
+          "call": 9,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 203.6406000261195,
+          "total_ms": 472.99049998400733
+        },
+        {
+          "call": 10,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 203.5897999885492,
+          "total_ms": 472.23110002232715
+        },
+        {
+          "call": 11,
+          "move": "b1c3",
+          "san": "Nc3",
+          "search_ms": 203.4358999808319,
+          "total_ms": 465.25389997987077
+        },
+        {
+          "call": 12,
+          "move": "f1b5",
+          "san": "Bb5",
+          "search_ms": 203.67329998407513,
+          "total_ms": 471.2643999955617
+        },
+        {
+          "call": 13,
+          "move": "f1c4",
+          "san": "Bc4",
+          "search_ms": 202.6408000383526,
+          "total_ms": 471.48599999491125
+        },
+        {
+          "call": 14,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 202.24210002925247,
+          "total_ms": 476.7584999790415
+        },
+        {
+          "call": 15,
+          "move": "b1c3",
+          "san": "Nc3",
+          "search_ms": 202.0815999712795,
+          "total_ms": 470.0343000004068
+        },
+        {
+          "call": 16,
+          "move": "b1c3",
+          "san": "Nc3",
+          "search_ms": 202.9956000042148,
+          "total_ms": 473.0804999708198
+        },
+        {
+          "call": 17,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 203.75850005075336,
+          "total_ms": 472.7695999899879
+        },
+        {
+          "call": 18,
+          "move": "f1b5",
+          "san": "Bb5",
+          "search_ms": 203.62899999599904,
+          "total_ms": 464.2030000104569
+        },
+        {
+          "call": 19,
+          "move": "d2d4",
+          "san": "d4",
+          "search_ms": 203.69909994769841,
+          "total_ms": 472.7277000201866
+        },
+        {
+          "call": 20,
+          "move": "f1c4",
+          "san": "Bc4",
+          "search_ms": 202.99670001259074,
+          "total_ms": 466.591399977915
+        }
+      ],
+      "unique_counts": {
+        "5": 4,
+        "10": 4,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "f1c4",
+          "san": "Bc4",
+          "count": 4,
+          "first_call": 1
+        },
+        {
+          "move": "b1c3",
+          "san": "Nc3",
+          "count": 6,
+          "first_call": 2
+        },
+        {
+          "move": "d2d4",
+          "san": "d4",
+          "count": 7,
+          "first_call": 3
+        },
+        {
+          "move": "f1b5",
+          "san": "Bb5",
+          "count": 3,
+          "first_call": 5
+        }
+      ],
+      "total_ms": 9392.989899904933
+    },
+    {
+      "name": "西西里防御",
+      "fen": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+      "samples": [
+        {
+          "call": 1,
+          "move": "b8c6",
+          "san": "Nc6",
+          "search_ms": 172.8057999862358,
+          "total_ms": 432.538699998986
+        },
+        {
+          "call": 2,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 169.4477999699302,
+          "total_ms": 440.34149998333305
+        },
+        {
+          "call": 3,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 171.70200002146885,
+          "total_ms": 430.45509996591136
+        },
+        {
+          "call": 4,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 178.90880000777543,
+          "total_ms": 445.4881999990903
+        },
+        {
+          "call": 5,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 178.17090003518388,
+          "total_ms": 445.74890000512823
+        },
+        {
+          "call": 6,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 170.76599999563769,
+          "total_ms": 436.9141000206582
+        },
+        {
+          "call": 7,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 187.99820001004264,
+          "total_ms": 460.1295000175014
+        },
+        {
+          "call": 8,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 177.26000002585351,
+          "total_ms": 444.2457999684848
+        },
+        {
+          "call": 9,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 172.02749999705702,
+          "total_ms": 431.1333000077866
+        },
+        {
+          "call": 10,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 180.09530002018437,
+          "total_ms": 448.88859998900443
+        },
+        {
+          "call": 11,
+          "move": "e7e6",
+          "san": "e6",
+          "search_ms": 170.81770004006103,
+          "total_ms": 433.81269997917116
+        },
+        {
+          "call": 12,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 182.5859000091441,
+          "total_ms": 442.5582999829203
+        },
+        {
+          "call": 13,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 179.57559996284544,
+          "total_ms": 453.5180000239052
+        },
+        {
+          "call": 14,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 176.91840004408732,
+          "total_ms": 444.9041999760084
+        },
+        {
+          "call": 15,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 177.11100005544722,
+          "total_ms": 445.0349999824539
+        },
+        {
+          "call": 16,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 176.49709997931495,
+          "total_ms": 440.4257999849506
+        },
+        {
+          "call": 17,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 178.38550003943965,
+          "total_ms": 445.70440001552925
+        },
+        {
+          "call": 18,
+          "move": "e7e6",
+          "san": "e6",
+          "search_ms": 174.3008000194095,
+          "total_ms": 440.49800001084805
+        },
+        {
+          "call": 19,
+          "move": "b8c6",
+          "san": "Nc6",
+          "search_ms": 182.9759999527596,
+          "total_ms": 456.08710002852604
+        },
+        {
+          "call": 20,
+          "move": "a7a6",
+          "san": "a6",
+          "search_ms": 189.5920999813825,
+          "total_ms": 457.52519997768104
+        }
+      ],
+      "unique_counts": {
+        "5": 3,
+        "10": 3,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "b8c6",
+          "san": "Nc6",
+          "count": 2,
+          "first_call": 1
+        },
+        {
+          "move": "a7a6",
+          "san": "a6",
+          "count": 10,
+          "first_call": 2
+        },
+        {
+          "move": "g7g6",
+          "san": "g6",
+          "count": 6,
+          "first_call": 3
+        },
+        {
+          "move": "e7e6",
+          "san": "e6",
+          "count": 2,
+          "first_call": 11
+        }
+      ],
+      "total_ms": 8875.952399917878
+    },
+    {
+      "name": "法兰西推进变例",
+      "fen": "rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 4",
+      "samples": [
+        {
+          "call": 1,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 137.2288999846205,
+          "total_ms": 402.3121999925934
+        },
+        {
+          "call": 2,
+          "move": "g8e7",
+          "san": "Ne7",
+          "search_ms": 131.7507000057958,
+          "total_ms": 398.07489997474477
+        },
+        {
+          "call": 3,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 126.07709999429062,
+          "total_ms": 392.9113000049256
+        },
+        {
+          "call": 4,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 125.96850004047155,
+          "total_ms": 388.06640001712367
+        },
+        {
+          "call": 5,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 128.52079997537658,
+          "total_ms": 396.3368999538943
+        },
+        {
+          "call": 6,
+          "move": "b8c6",
+          "san": "Nc6",
+          "search_ms": 129.7824999783188,
+          "total_ms": 399.9900000053458
+        },
+        {
+          "call": 7,
+          "move": "g8e7",
+          "san": "Ne7",
+          "search_ms": 127.96079996041954,
+          "total_ms": 392.0050999731757
+        },
+        {
+          "call": 8,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 128.53590003214777,
+          "total_ms": 387.13450002251193
+        },
+        {
+          "call": 9,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 126.57770002260804,
+          "total_ms": 387.20609998563305
+        },
+        {
+          "call": 10,
+          "move": "c8d7",
+          "san": "Bd7",
+          "search_ms": 134.2134999576956,
+          "total_ms": 394.8774999589659
+        },
+        {
+          "call": 11,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 125.78950001625344,
+          "total_ms": 394.31990002049133
+        },
+        {
+          "call": 12,
+          "move": "b8c6",
+          "san": "Nc6",
+          "search_ms": 125.33049995545298,
+          "total_ms": 385.4927999782376
+        },
+        {
+          "call": 13,
+          "move": "c8d7",
+          "san": "Bd7",
+          "search_ms": 122.58249998558313,
+          "total_ms": 386.6625999798998
+        },
+        {
+          "call": 14,
+          "move": "c8d7",
+          "san": "Bd7",
+          "search_ms": 130.83099998766556,
+          "total_ms": 401.5868999995291
+        },
+        {
+          "call": 15,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 122.42299999343231,
+          "total_ms": 387.93369999621063
+        },
+        {
+          "call": 16,
+          "move": "c8d7",
+          "san": "Bd7",
+          "search_ms": 128.36519995471463,
+          "total_ms": 398.8115999964066
+        },
+        {
+          "call": 17,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 128.60769999679178,
+          "total_ms": 402.8979999711737
+        },
+        {
+          "call": 18,
+          "move": "g8e7",
+          "san": "Ne7",
+          "search_ms": 125.85939996642992,
+          "total_ms": 382.4007000075653
+        },
+        {
+          "call": 19,
+          "move": "b8c6",
+          "san": "Nc6",
+          "search_ms": 133.3691999898292,
+          "total_ms": 399.04019999084994
+        },
+        {
+          "call": 20,
+          "move": "d8b6",
+          "san": "Qb6",
+          "search_ms": 133.69310001144186,
+          "total_ms": 394.5827999850735
+        }
+      ],
+      "unique_counts": {
+        "5": 2,
+        "10": 4,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "d8b6",
+          "san": "Qb6",
+          "count": 10,
+          "first_call": 1
+        },
+        {
+          "move": "g8e7",
+          "san": "Ne7",
+          "count": 3,
+          "first_call": 2
+        },
+        {
+          "move": "b8c6",
+          "san": "Nc6",
+          "count": 3,
+          "first_call": 6
+        },
+        {
+          "move": "c8d7",
+          "san": "Bd7",
+          "count": 4,
+          "first_call": 10
+        }
+      ],
+      "total_ms": 7872.644099814352
+    },
+    {
+      "name": "后翼弃兵",
+      "fen": "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 3 4",
+      "samples": [
+        {
+          "call": 1,
+          "move": "d5c4",
+          "san": "dxc4",
+          "search_ms": 116.25099997036159,
+          "total_ms": 391.96700003230944
+        },
+        {
+          "call": 2,
+          "move": "d5c4",
+          "san": "dxc4",
+          "search_ms": 106.3842000439763,
+          "total_ms": 373.23289999039844
+        },
+        {
+          "call": 3,
+          "move": "f8b4",
+          "san": "Bb4",
+          "search_ms": 111.28840001765639,
+          "total_ms": 370.6641000462696
+        },
+        {
+          "call": 4,
+          "move": "f8e7",
+          "san": "Be7",
+          "search_ms": 112.53990000113845,
+          "total_ms": 384.2764000291936
+        },
+        {
+          "call": 5,
+          "move": "f8e7",
+          "san": "Be7",
+          "search_ms": 113.72650001430884,
+          "total_ms": 384.8560999613255
+        },
+        {
+          "call": 6,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 106.46829998586327,
+          "total_ms": 373.094399983529
+        },
+        {
+          "call": 7,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 110.09139998350292,
+          "total_ms": 368.8111000228673
+        },
+        {
+          "call": 8,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 111.91610002424568,
+          "total_ms": 381.23699999414384
+        },
+        {
+          "call": 9,
+          "move": "f8e7",
+          "san": "Be7",
+          "search_ms": 112.77060001157224,
+          "total_ms": 386.37580000795424
+        },
+        {
+          "call": 10,
+          "move": "f8e7",
+          "san": "Be7",
+          "search_ms": 105.99519999232143,
+          "total_ms": 368.47470002248883
+        },
+        {
+          "call": 11,
+          "move": "f8b4",
+          "san": "Bb4",
+          "search_ms": 116.38000002130866,
+          "total_ms": 384.9290999933146
+        },
+        {
+          "call": 12,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 106.8486999720335,
+          "total_ms": 370.0751999858767
+        },
+        {
+          "call": 13,
+          "move": "f8b4",
+          "san": "Bb4",
+          "search_ms": 110.37860001670197,
+          "total_ms": 366.9233999680728
+        },
+        {
+          "call": 14,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 105.22129997843876,
+          "total_ms": 380.2024000324309
+        },
+        {
+          "call": 15,
+          "move": "d5c4",
+          "san": "dxc4",
+          "search_ms": 112.77979996521026,
+          "total_ms": 374.4147000252269
+        },
+        {
+          "call": 16,
+          "move": "f8b4",
+          "san": "Bb4",
+          "search_ms": 115.4625000199303,
+          "total_ms": 382.15089996811
+        },
+        {
+          "call": 17,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 112.88189998595044,
+          "total_ms": 389.1825000173412
+        },
+        {
+          "call": 18,
+          "move": "f8b4",
+          "san": "Bb4",
+          "search_ms": 116.94370000623167,
+          "total_ms": 394.9131999979727
+        },
+        {
+          "call": 19,
+          "move": "c7c5",
+          "san": "c5",
+          "search_ms": 109.77169999387115,
+          "total_ms": 376.6623999690637
+        },
+        {
+          "call": 20,
+          "move": "f8e7",
+          "san": "Be7",
+          "search_ms": 117.75500001385808,
+          "total_ms": 382.75659998180345
+        }
+      ],
+      "unique_counts": {
+        "5": 3,
+        "10": 4,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "d5c4",
+          "san": "dxc4",
+          "count": 3,
+          "first_call": 1
+        },
+        {
+          "move": "f8b4",
+          "san": "Bb4",
+          "count": 5,
+          "first_call": 3
+        },
+        {
+          "move": "f8e7",
+          "san": "Be7",
+          "count": 5,
+          "first_call": 4
+        },
+        {
+          "move": "c7c5",
+          "san": "c5",
+          "count": 7,
+          "first_call": 6
+        }
+      ],
+      "total_ms": 7585.199900029693
+    },
+    {
+      "name": "印度防御布局",
+      "fen": "rnbq1rk1/ppp1ppbp/3p1np1/8/2PPP3/2N2N2/PP3PPP/R1BQKB1R w KQ - 2 6",
+      "samples": [
+        {
+          "call": 1,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 139.98209999408573,
+          "total_ms": 400.9281000471674
+        },
+        {
+          "call": 2,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 140.58900001691654,
+          "total_ms": 405.51670000422746
+        },
+        {
+          "call": 3,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 141.90819999203086,
+          "total_ms": 406.961600005161
+        },
+        {
+          "call": 4,
+          "move": "f1e2",
+          "san": "Be2",
+          "search_ms": 143.5423999791965,
+          "total_ms": 409.72399996826425
+        },
+        {
+          "call": 5,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 142.36489997711033,
+          "total_ms": 411.7897000396624
+        },
+        {
+          "call": 6,
+          "move": "c1e3",
+          "san": "Be3",
+          "search_ms": 145.08200000273064,
+          "total_ms": 410.9772000228986
+        },
+        {
+          "call": 7,
+          "move": "f1e2",
+          "san": "Be2",
+          "search_ms": 148.32969999406487,
+          "total_ms": 418.3556999778375
+        },
+        {
+          "call": 8,
+          "move": "f1d3",
+          "san": "Bd3",
+          "search_ms": 142.5882000476122,
+          "total_ms": 407.211699988693
+        },
+        {
+          "call": 9,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 145.53959999466315,
+          "total_ms": 407.4397999793291
+        },
+        {
+          "call": 10,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 144.858900050167,
+          "total_ms": 410.9525000094436
+        },
+        {
+          "call": 11,
+          "move": "f1d3",
+          "san": "Bd3",
+          "search_ms": 145.46320005320013,
+          "total_ms": 420.3075999976136
+        },
+        {
+          "call": 12,
+          "move": "c1e3",
+          "san": "Be3",
+          "search_ms": 140.14410000527278,
+          "total_ms": 406.34369995677844
+        },
+        {
+          "call": 13,
+          "move": "c1e3",
+          "san": "Be3",
+          "search_ms": 146.402099984698,
+          "total_ms": 417.5214000279084
+        },
+        {
+          "call": 14,
+          "move": "f1e2",
+          "san": "Be2",
+          "search_ms": 140.75200003571808,
+          "total_ms": 404.71839997917414
+        },
+        {
+          "call": 15,
+          "move": "f1d3",
+          "san": "Bd3",
+          "search_ms": 142.411999986507,
+          "total_ms": 406.1717999866232
+        },
+        {
+          "call": 16,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 146.8008999945596,
+          "total_ms": 411.14709997782484
+        },
+        {
+          "call": 17,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 143.14190001459792,
+          "total_ms": 412.0703000226058
+        },
+        {
+          "call": 18,
+          "move": "f1d3",
+          "san": "Bd3",
+          "search_ms": 138.91149999108166,
+          "total_ms": 404.93130002869293
+        },
+        {
+          "call": 19,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 143.92960001714528,
+          "total_ms": 408.5045999963768
+        },
+        {
+          "call": 20,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 141.03880000766367,
+          "total_ms": 402.9785000020638
+        }
+      ],
+      "unique_counts": {
+        "5": 2,
+        "10": 4,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "h2h3",
+          "san": "h3",
+          "count": 10,
+          "first_call": 1
+        },
+        {
+          "move": "f1e2",
+          "san": "Be2",
+          "count": 3,
+          "first_call": 4
+        },
+        {
+          "move": "c1e3",
+          "san": "Be3",
+          "count": 3,
+          "first_call": 6
+        },
+        {
+          "move": "f1d3",
+          "san": "Bd3",
+          "count": 4,
+          "first_call": 8
+        }
+      ],
+      "total_ms": 8184.551700018346
+    },
+    {
+      "name": "意大利中局",
+      "fen": "r1bq1rk1/1pp2ppp/p1np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQR1K1 w - - 0 8",
+      "samples": [
+        {
+          "call": 1,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 88.8911999645643,
+          "total_ms": 355.3721999633126
+        },
+        {
+          "call": 2,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 90.9957000403665,
+          "total_ms": 356.5457999939099
+        },
+        {
+          "call": 3,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 97.11869998136535,
+          "total_ms": 361.5974999847822
+        },
+        {
+          "call": 4,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 88.1713000126183,
+          "total_ms": 355.25480000069365
+        },
+        {
+          "call": 5,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 95.17710004001856,
+          "total_ms": 365.37249997491017
+        },
+        {
+          "call": 6,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 97.29259996674955,
+          "total_ms": 367.04859999008477
+        },
+        {
+          "call": 7,
+          "move": "a2a3",
+          "san": "a3",
+          "search_ms": 87.3266999842599,
+          "total_ms": 346.58250003121793
+        },
+        {
+          "call": 8,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 85.78660001512617,
+          "total_ms": 352.27400000439957
+        },
+        {
+          "call": 9,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 89.20529996976256,
+          "total_ms": 352.7040000190027
+        },
+        {
+          "call": 10,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 90.09939996758476,
+          "total_ms": 355.62230000505224
+        },
+        {
+          "call": 11,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 86.98100002948195,
+          "total_ms": 356.6191000281833
+        },
+        {
+          "call": 12,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 88.98499998031184,
+          "total_ms": 355.7782999705523
+        },
+        {
+          "call": 13,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 90.06889996817335,
+          "total_ms": 356.2542999861762
+        },
+        {
+          "call": 14,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 90.64819995546713,
+          "total_ms": 365.04629999399185
+        },
+        {
+          "call": 15,
+          "move": "b2b4",
+          "san": "b4",
+          "search_ms": 89.13669997127727,
+          "total_ms": 359.4942000345327
+        },
+        {
+          "call": 16,
+          "move": "c1g5",
+          "san": "Bg5",
+          "search_ms": 89.69970000907779,
+          "total_ms": 349.91900000022724
+        },
+        {
+          "call": 17,
+          "move": "b2b4",
+          "san": "b4",
+          "search_ms": 88.04870001040399,
+          "total_ms": 358.9186000172049
+        },
+        {
+          "call": 18,
+          "move": "a2a3",
+          "san": "a3",
+          "search_ms": 86.49270003661513,
+          "total_ms": 345.4308999935165
+        },
+        {
+          "call": 19,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 89.28559999912977,
+          "total_ms": 350.11800000211224
+        },
+        {
+          "call": 20,
+          "move": "h2h3",
+          "san": "h3",
+          "search_ms": 86.14620001753792,
+          "total_ms": 347.16359997401014
+        }
+      ],
+      "unique_counts": {
+        "5": 2,
+        "10": 3,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "h2h3",
+          "san": "h3",
+          "count": 9,
+          "first_call": 1
+        },
+        {
+          "move": "c1g5",
+          "san": "Bg5",
+          "count": 7,
+          "first_call": 4
+        },
+        {
+          "move": "a2a3",
+          "san": "a3",
+          "count": 2,
+          "first_call": 7
+        },
+        {
+          "move": "b2b4",
+          "san": "b4",
+          "count": 2,
+          "first_call": 15
+        }
+      ],
+      "total_ms": 7113.116499967873
+    },
+    {
+      "name": "应对后翼早出威胁",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "samples": [
+        {
+          "call": 1,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 132.82180001260713,
+          "total_ms": 399.03339999727905
+        },
+        {
+          "call": 2,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 137.6966999960132,
+          "total_ms": 397.1583999809809
+        },
+        {
+          "call": 3,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 134.33160004206002,
+          "total_ms": 399.8246000264771
+        },
+        {
+          "call": 4,
+          "move": "g8h6",
+          "san": "Nh6",
+          "search_ms": 137.13620003545657,
+          "total_ms": 407.57929999381304
+        },
+        {
+          "call": 5,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 135.43709996156394,
+          "total_ms": 403.5353999934159
+        },
+        {
+          "call": 6,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 132.9931999789551,
+          "total_ms": 397.14599994476885
+        },
+        {
+          "call": 7,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 134.36980004189536,
+          "total_ms": 393.2193000218831
+        },
+        {
+          "call": 8,
+          "move": "d8f6",
+          "san": "Qf6",
+          "search_ms": 130.83440001355484,
+          "total_ms": 392.8672999609262
+        },
+        {
+          "call": 9,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 129.871400014963,
+          "total_ms": 389.231999986805
+        },
+        {
+          "call": 10,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 132.18299997970462,
+          "total_ms": 402.79660001397133
+        },
+        {
+          "call": 11,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 131.22189999558032,
+          "total_ms": 392.88260001922026
+        },
+        {
+          "call": 12,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 138.9335000421852,
+          "total_ms": 405.5435000336729
+        },
+        {
+          "call": 13,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 136.543000000529,
+          "total_ms": 403.3458000048995
+        },
+        {
+          "call": 14,
+          "move": "g8h6",
+          "san": "Nh6",
+          "search_ms": 135.91150002321228,
+          "total_ms": 400.3229000372812
+        },
+        {
+          "call": 15,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 144.61189997382462,
+          "total_ms": 407.82599995145574
+        },
+        {
+          "call": 16,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 136.68790005613118,
+          "total_ms": 404.4887000345625
+        },
+        {
+          "call": 17,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 136.65589998709038,
+          "total_ms": 400.8906000526622
+        },
+        {
+          "call": 18,
+          "move": "d8e7",
+          "san": "Qe7",
+          "search_ms": 135.15669998014346,
+          "total_ms": 404.25419999519363
+        },
+        {
+          "call": 19,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 139.31830000365153,
+          "total_ms": 402.8042000136338
+        },
+        {
+          "call": 20,
+          "move": "g7g6",
+          "san": "g6",
+          "search_ms": 138.04699998581782,
+          "total_ms": 414.9770999792963
+        }
+      ],
+      "unique_counts": {
+        "5": 3,
+        "10": 4,
+        "15": 4,
+        "20": 4
+      },
+      "moves": [
+        {
+          "move": "g7g6",
+          "san": "g6",
+          "count": 8,
+          "first_call": 1
+        },
+        {
+          "move": "d8e7",
+          "san": "Qe7",
+          "count": 9,
+          "first_call": 2
+        },
+        {
+          "move": "g8h6",
+          "san": "Nh6",
+          "count": 2,
+          "first_call": 4
+        },
+        {
+          "move": "d8f6",
+          "san": "Qf6",
+          "count": 1,
+          "first_call": 8
+        }
+      ],
+      "total_ms": 8019.727900042199
+    },
+    {
+      "name": "车兵残局",
+      "fen": "8/5pk1/6p1/7p/7P/5KP1/5P2/R6r w - - 0 40",
+      "samples": [
+        {
+          "call": 1,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 34.7998000215739,
+          "total_ms": 300.12069997610524
+        },
+        {
+          "call": 2,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 34.227399970404804,
+          "total_ms": 304.1289999964647
+        },
+        {
+          "call": 3,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 32.631600042805076,
+          "total_ms": 310.78190001426265
+        },
+        {
+          "call": 4,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 35.16179998405278,
+          "total_ms": 330.27380000567064
+        },
+        {
+          "call": 5,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 32.21849998226389,
+          "total_ms": 300.67270004656166
+        },
+        {
+          "call": 6,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 37.97339997254312,
+          "total_ms": 313.33130004350096
+        },
+        {
+          "call": 7,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 36.179999995511025,
+          "total_ms": 313.5701999999583
+        },
+        {
+          "call": 8,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 29.868099954910576,
+          "total_ms": 304.4520000112243
+        },
+        {
+          "call": 9,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 31.511900015175343,
+          "total_ms": 300.05169997457415
+        },
+        {
+          "call": 10,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 31.751299975439906,
+          "total_ms": 297.5172000005841
+        },
+        {
+          "call": 11,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 33.887800003867596,
+          "total_ms": 312.73700000019744
+        },
+        {
+          "call": 12,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 30.0586000084877,
+          "total_ms": 296.34729999816045
+        },
+        {
+          "call": 13,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 39.353699947241694,
+          "total_ms": 306.1018000007607
+        },
+        {
+          "call": 14,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 33.46339997369796,
+          "total_ms": 301.6681000008248
+        },
+        {
+          "call": 15,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 30.31649999320507,
+          "total_ms": 307.45029996614903
+        },
+        {
+          "call": 16,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 29.490500048268586,
+          "total_ms": 302.625700016506
+        },
+        {
+          "call": 17,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 39.903199998661876,
+          "total_ms": 300.28999998467043
+        },
+        {
+          "call": 18,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 31.843699980527163,
+          "total_ms": 317.7566999802366
+        },
+        {
+          "call": 19,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 29.60530004929751,
+          "total_ms": 298.4809000045061
+        },
+        {
+          "call": 20,
+          "move": "a1h1",
+          "san": "Rxh1",
+          "search_ms": 29.35189998243004,
+          "total_ms": 287.042299984023
+        }
+      ],
+      "unique_counts": {
+        "5": 1,
+        "10": 1,
+        "15": 1,
+        "20": 1
+      },
+      "moves": [
+        {
+          "move": "a1h1",
+          "san": "Rxh1",
+          "count": 20,
+          "first_call": 1
+        }
+      ],
+      "total_ms": 6105.400600004941
+    },
+    {
+      "name": "纯兵残局",
+      "fen": "8/5pk1/6p1/7p/7P/5KP1/5P2/8 w - - 0 40",
+      "samples": [
+        {
+          "call": 1,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 38.243699993472546,
+          "total_ms": 295.3817999805324
+        },
+        {
+          "call": 2,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 38.09350001392886,
+          "total_ms": 296.8094000243582
+        },
+        {
+          "call": 3,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 37.823099992237985,
+          "total_ms": 297.1769000287168
+        },
+        {
+          "call": 4,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 38.8838000362739,
+          "total_ms": 295.7503999932669
+        },
+        {
+          "call": 5,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 39.88649998791516,
+          "total_ms": 302.2715999977663
+        },
+        {
+          "call": 6,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 40.55639996659011,
+          "total_ms": 329.1330999927595
+        },
+        {
+          "call": 7,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 42.53209999296814,
+          "total_ms": 324.6280000312254
+        },
+        {
+          "call": 8,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 40.818799985572696,
+          "total_ms": 319.25519998185337
+        },
+        {
+          "call": 9,
+          "move": "f3f4",
+          "san": "Kf4",
+          "search_ms": 41.45079996669665,
+          "total_ms": 313.41410003369674
+        },
+        {
+          "call": 10,
+          "move": "f3f4",
+          "san": "Kf4",
+          "search_ms": 41.67269996833056,
+          "total_ms": 307.01539997244254
+        },
+        {
+          "call": 11,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 42.34749998431653,
+          "total_ms": 314.9911999935284
+        },
+        {
+          "call": 12,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 43.216200021561235,
+          "total_ms": 329.52289999229833
+        },
+        {
+          "call": 13,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 43.47620002226904,
+          "total_ms": 318.8646999769844
+        },
+        {
+          "call": 14,
+          "move": "f3e3",
+          "san": "Ke3",
+          "search_ms": 46.133600000757724,
+          "total_ms": 313.48750001052395
+        },
+        {
+          "call": 15,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 43.47150004468858,
+          "total_ms": 314.3085000338033
+        },
+        {
+          "call": 16,
+          "move": "f3f4",
+          "san": "Kf4",
+          "search_ms": 41.29189997911453,
+          "total_ms": 327.83870003186166
+        },
+        {
+          "call": 17,
+          "move": "f3e3",
+          "san": "Ke3",
+          "search_ms": 41.08189995167777,
+          "total_ms": 321.99570001102984
+        },
+        {
+          "call": 18,
+          "move": "f3e3",
+          "san": "Ke3",
+          "search_ms": 44.18630001600832,
+          "total_ms": 317.4608999979682
+        },
+        {
+          "call": 19,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 45.79020000528544,
+          "total_ms": 311.41399999614805
+        },
+        {
+          "call": 20,
+          "move": "f3e4",
+          "san": "Ke4",
+          "search_ms": 38.55969995493069,
+          "total_ms": 327.27520004846156
+        }
+      ],
+      "unique_counts": {
+        "5": 1,
+        "10": 2,
+        "15": 3,
+        "20": 3
+      },
+      "moves": [
+        {
+          "move": "f3e4",
+          "san": "Ke4",
+          "count": 14,
+          "first_call": 1
+        },
+        {
+          "move": "f3f4",
+          "san": "Kf4",
+          "count": 3,
+          "first_call": 9
+        },
+        {
+          "move": "f3e3",
+          "san": "Ke3",
+          "count": 3,
+          "first_call": 14
+        }
+      ],
+      "total_ms": 6277.995200129226
+    }
+  ]
+}

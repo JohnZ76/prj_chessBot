@@ -1,5 +1,121 @@
 # ChessBot Project Progress
 
+## 2026-11-28: Editable opening list beside the exe
+
+- Frozen builds read `opening_presets.json` beside `sys.executable`, independent
+  of the working directory and PyInstaller extraction directory. Refresh reloads it.
+- Both build entry points use the spec, which distributes the JSON separately
+  and preserves an existing output JSON. Missing/invalid files retain custom input.
+- Added packaged path, external edit/reload, and missing attachment coverage.
+- Validation: 168 passed, same 12 legacy difficulty failures; all 19 opening
+  library tests passed. Diff whitespace check passed.
+
+## 2026-11-21: 先显示人的落子，再等待机器人
+
+- Added engine-free `/engine/player-move` validation/acknowledgement. The UI commits
+  human board/history immediately, then calls the existing bot-turn endpoint.
+  The combined play-turn API remains available for compatibility.
+- Bot-turn optionally validates the preceding human FEN/move against the current
+  board and returns deferred human-move analysis. Saving best-reply history still
+  records the human SAN/UCI immediately and enriches its evaluation after reply.
+- Waiting is displayed as bot thinking, with elapsed time charged to the bot clock.
+  Bot failure keeps the accepted human move, stops the clock without refunding
+  elapsed time, and allows a bot-only retry without duplicate PGN or increments.
+- New tests exercise delayed bot responses in actual page JavaScript, both colors,
+  errors/retry, human rejection, terminal moves, timeout, special moves and API
+  history validation. Existing opening UI mocks include the new retry control.
+- Validation: full suite 168 passed, same 12 legacy difficulty failures; page JS
+  syntax and whitespace checks passed. Real Stockfish source smoke acknowledged
+  e4 in 5.26ms and returned the bot's c5 after 5.76s, independently of the human
+  acknowledgement. Rebuilt `dist/ChessBot.exe` and verified its new endpoint code.
+  Packaged startup smoke was skipped because an existing app occupies port 8000;
+  that process/game was left running. Restart with the new exe to use the update.
+
+## 2026-11-20: 按难度采样后选择棋手风格
+
+- Explicit skill levels 0–19 now sample native Stockfish `play()` choices up to
+  10 times, stopping after 5 consecutive identical replies. A different reply
+  resets the streak; all distinct moves collected before stopping are retained.
+- Each search keeps the requested per-search budget and starts a fresh engine,
+  matching the local experiment. Root-restricted analysis describes only sampled
+  moves for feature scoring. It cannot add stronger unsampled candidates.
+- Limited gameplay ranks by style alone, with stable first-sampled ties; engine
+  weights, randomness and tactical mate filtering do not override that choice.
+  Skill 20 and unspecified skill retain previous selection behavior.
+- UI explains the longer wait and disables expert-only candidate/weight controls
+  at lower difficulties. Target-player JSON formats and packaged resources are unchanged.
+- Experiment: 10 positions x 20 native skill-10 play calls yielded 4 distinct moves
+  in 8 positions, 3 in one and 1 in one. Full records remain under `reports/`.
+- Existing untracked `test_stockfish_difficulty.py` describes an earlier one-anchor
+  score-window design, not the sampling design agreed here; it is preserved.
+  New tests cover the agreed sampling and style rules separately.
+- Validation: 20 new sampling/API/style cases passed; full suite 149 passed and
+  the 12 legacy difficulty cases failed. Page JavaScript syntax and diff whitespace
+  checks passed. Real skill-10 API smoke: initial position sampled 10 replies / 3
+  unique moves (4.73s); rook endgame stopped at 5 identical replies (1.83s).
+  Results saved in `reports/sampled_difficulty_smoke.json`.
+- Rebuilt `dist/ChessBot.exe` (81,899,998 bytes). Archive verified to include the
+  sampling code, bundled Stockfish, opening presets and 15 style JSON files.
+  Packaged startup, health, bundled engine availability, opening library and an
+  actual skill-10 style-move request passed. Test process was closed afterward;
+  details saved in `reports/packaged_smoke.json`.
+
+## 2026-10-20: 指定开局练习
+
+- Reports now display Chinese/English paired text throughout, including scores,
+  move explanations, position observations, tips, caveats, and the scoring method.
+  Added English fields preserve existing Chinese API fields; scoring v2 is unchanged.
+- Bilingual report and UI checks: 35 passed, including empty samples and mate.
+
+- Training score v2 replaces chance-loss scoring: per move `100*exp(-pawn_loss)`,
+  aggregate 80% mean + 20% worst. Equal pawn losses now cost equally regardless
+  of initial advantage. Mate exceptions are explicit; this is an uncalibrated
+  training score, not a probability or rating. Reports show every scored move.
+- Mistakes now sort by training severity. Reanalysed the user's black Sicilian
+  example (5 preset plies excluded, 6 human moves): 24/100, 5 mistakes, mean
+  loss 1.48 pawns; JSON/text snapshots saved under `reports/black_opening_report_v2.*`.
+
+- First local opening-training report: human-only performance score excluding
+  preset moves, up to three mistakes with alternatives, start/current evaluations,
+  four factual observation groups, and up to two conservative hints.
+- `/engine/opening-report` validates full history, prefix, and FEN. Analysis uses
+  one full-strength Stockfish process with fixed per-search limits, independent
+  of playing difficulty. Mate scores are handled separately.
+- UI captures player/preset metadata at game start, pauses clocks until explicit
+  Resume, blocks board interaction, and marks reports stale after further play.
+- Report/UI tests passed (27); real local Stockfish API smoke test passed,
+  excluding two preset plies and evaluating three human moves successfully.
+- Full suite after the report: 121 passed, same 12 existing difficulty-test
+  failures; page JavaScript syntax and whitespace checks passed.
+
+- Preview now offers instant positioning (default) or one ply every two seconds.
+  Playback locks opening controls and new-game actions; reset still reloads the
+  page. Preview never starts a clock or bot turn. New games still enter directly.
+- Preview/UI logic checks: 14 passed. Latest full suite: 108 passed, same 12
+  pre-existing difficulty failures; JavaScript syntax check passed.
+
+- Added a common-opening selector backed by `opening_presets.json` and
+  `GET /engine/opening-presets`; each request reads and validates the library.
+- Selecting Custom clears the input; manual editing selects Custom without
+  clearing text. Selecting a preset fills the input without starting a game.
+- Invalid entries are skipped with warnings; invalid/missing libraries preserve
+  custom input. Both packaging entry points include the bundled JSON.
+- Opening API, library, resource-path, and UI logic checks: 43 passed.
+- Full suite after adding the selector: 103 passed, the same 12 existing
+  difficulty-test failures. Page JavaScript syntax and diff whitespace checks passed.
+
+- Added strict SAN opening validation and position preview via `/engine/opening`.
+- New games enter the opening position directly, preserving both sides' PGN history.
+- Resume according to the side to move and human color; bot uses existing style/difficulty.
+- Preset moves do not consume clocks; terminal positions do not trigger bot moves.
+- Added opening validation, turn, history, castling, and terminal-state tests.
+- Remote synchronization was unavailable: GitHub returned account suspended (403).
+- Validation: 21 opening API/UI logic tests passed; JavaScript syntax passed.
+- Before the preset selector, the full suite returned 81 passed / 12 failed. All 12 failures belong to
+  the pre-existing untracked `test_stockfish_difficulty.py`; rerunning that file
+  against the original HEAD API reproduced the same 12 failures (missing
+  `style_candidates` and difficulty selection assertions). Existing files preserved.
+
 Last updated: 2026-08-28
 
 This document is the working progress record for future development. It should be read before planning or implementing later versions so the project state, version goals, and design decisions remain clear.

@@ -1,0 +1,151 @@
+{
+"ai_style_parameters": {
+"white": {
+"feature_preferences": {
+"opening_first_move": 0.65,
+"capture_when_available": 0.53,
+"queen_trade": 0.56,
+"castling": 0.85,
+"simplification": 0.54,
+"complexity": 0.69,
+"king_attack": 0.79,
+"piece_activity": 0.83,
+"material_risk": 0.62,
+"center_control": 0.81,
+"checking_move": 0.57,
+"threat_creation": 0.77
+},
+"feature_weights": {
+"opening_first_move": 0.55,
+"capture_when_available": 0.38,
+"queen_trade": 0.43,
+"castling": 0.76,
+"simplification": 0.42,
+"complexity": 0.66,
+"king_attack": 0.82,
+"piece_activity": 0.87,
+"material_risk": 0.56,
+"center_control": 0.83,
+"checking_move": 0.4,
+"threat_creation": 0.78
+},
+"style_summary": "An initiative-oriented player who builds central space, coordinates active pieces and rook lifts for kingside pressure, and accepts favorable simplification.",
+"preferred_plans": [
+"Favor e4 while retaining occasional d4 and c4 alternatives.",
+"Build a broad center with c3 and d4, advancing e5 when supported.",
+"Use delayed Alapin and Rossolimo structures against the Sicilian.",
+"Transfer rooks through the third rank toward the enemy king.",
+"Support kingside pressure with h-pawn and f-pawn advances.",
+"Improve minor pieces through purposeful maneuvering.",
+"Exchange queens when this secures material gains or active rook play.",
+"Create passed pawns when play shifts to the queenside."
+],
+"avoidances": [
+"Avoid passive piece placement that relinquishes the initiative.",
+"Avoid automatic captures that interrupt an active plan.",
+"Avoid speculative sacrifices without concrete compensation.",
+"Avoid simplifying into positions with inactive pieces.",
+"Avoid pursuing checks without improving the position."
+]
+}
+},
+"by_side": {
+"white": {
+"features": {
+"opening_first_move": {
+"profile_value": 0.65,
+"weight": 0.55,
+"confidence": 0.74,
+"samples": 0
+},
+"capture_when_available": {
+"profile_value": 0.53,
+"weight": 0.38,
+"confidence": 0.49,
+"samples": 0
+},
+"queen_trade": {
+"profile_value": 0.56,
+"weight": 0.43,
+"confidence": 0.57,
+"samples": 0
+},
+"castling": {
+"profile_value": 0.85,
+"weight": 0.76,
+"confidence": 0.83,
+"samples": 0
+},
+"simplification": {
+"profile_value": 0.54,
+"weight": 0.42,
+"confidence": 0.56,
+"samples": 0
+},
+"complexity": {
+"profile_value": 0.69,
+"weight": 0.66,
+"confidence": 0.66,
+"samples": 0
+},
+"king_attack": {
+"profile_value": 0.79,
+"weight": 0.82,
+"confidence": 0.77,
+"samples": 0
+},
+"piece_activity": {
+"profile_value": 0.83,
+"weight": 0.87,
+"confidence": 0.8,
+"samples": 0
+},
+"material_risk": {
+"profile_value": 0.62,
+"weight": 0.56,
+"confidence": 0.53,
+"samples": 0
+},
+"center_control": {
+"profile_value": 0.81,
+"weight": 0.83,
+"confidence": 0.81,
+"samples": 0
+},
+"checking_move": {
+"profile_value": 0.57,
+"weight": 0.4,
+"confidence": 0.47,
+"samples": 0
+},
+"threat_creation": {
+"profile_value": 0.77,
+"weight": 0.78,
+"confidence": 0.73,
+"samples": 0
+}
+},
+"style_summary": "An initiative-oriented player who builds central space, coordinates active pieces and rook lifts for kingside pressure, and accepts favorable simplification.",
+"preferred_plans": [
+"Favor e4 while retaining occasional d4 and c4 alternatives.",
+"Build a broad center with c3 and d4, advancing e5 when supported.",
+"Use delayed Alapin and Rossolimo structures against the Sicilian.",
+"Transfer rooks through the third rank toward the enemy king.",
+"Support kingside pressure with h-pawn and f-pawn advances.",
+"Improve minor pieces through purposeful maneuvering.",
+"Exchange queens when this secures material gains or active rook play.",
+"Create passed pawns when play shifts to the queenside."
+],
+"avoidances": [
+"Avoid passive piece placement that relinquishes the initiative.",
+"Avoid automatic captures that interrupt an active plan.",
+"Avoid speculative sacrifices without concrete compensation.",
+"Avoid simplifying into positions with inactive pieces.",
+"Avoid pursuing checks without improving the position."
+]
+},
+"black": {
+"features": {}
+}
+}
+}

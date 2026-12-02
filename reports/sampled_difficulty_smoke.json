@@ -1,0 +1,39 @@
+[
+  {
+    "name": "initial",
+    "samples": [
+      "g1f3",
+      "e2e4",
+      "g1f3",
+      "d2d4",
+      "e2e4",
+      "e2e4",
+      "d2d4",
+      "d2d4",
+      "g1f3",
+      "d2d4"
+    ],
+    "analysis_moves": [
+      "g1f3",
+      "e2e4",
+      "d2d4"
+    ],
+    "selected": "e2e4",
+    "seconds": 4.733092000009492
+  },
+  {
+    "name": "rook_endgame",
+    "samples": [
+      "a1h1",
+      "a1h1",
+      "a1h1",
+      "a1h1",
+      "a1h1"
+    ],
+    "analysis_moves": [
+      "a1h1"
+    ],
+    "selected": "a1h1",
+    "seconds": 1.8329278000164777
+  }
+]

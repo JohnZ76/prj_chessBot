@@ -1,0 +1,53 @@
+[
+  {
+    "move_number": 6,
+    "historical_move": "Qa5",
+    "sampled_candidates": [
+      "Nc5",
+      "g6",
+      "a5",
+      "Qa5"
+    ],
+    "style_selected_now": "Qa5",
+    "historical_move_sampled_now": true,
+    "seconds": 5.77056440000888,
+    "note": "New random sampling run, not a reconstruction of historical execution"
+  },
+  {
+    "move_number": 13,
+    "historical_move": "O-O",
+    "sampled_candidates": [
+      "O-O",
+      "Bxh2+"
+    ],
+    "style_selected_now": "O-O",
+    "historical_move_sampled_now": true,
+    "seconds": 3.4380728999967687,
+    "note": "New random sampling run, not a reconstruction of historical execution"
+  },
+  {
+    "move_number": 16,
+    "historical_move": "Bd7",
+    "sampled_candidates": [
+      "exd5",
+      "h5",
+      "Bd7"
+    ],
+    "style_selected_now": "Bd7",
+    "historical_move_sampled_now": true,
+    "seconds": 4.817679499974474,
+    "note": "New random sampling run, not a reconstruction of historical execution"
+  },
+  {
+    "move_number": 20,
+    "historical_move": "Qd7",
+    "sampled_candidates": [
+      "Qd7",
+      "Nh5"
+    ],
+    "style_selected_now": "Qd7",
+    "historical_move_sampled_now": true,
+    "seconds": 2.5889408999937586,
+    "note": "New random sampling run, not a reconstruction of historical execution"
+  }
+]

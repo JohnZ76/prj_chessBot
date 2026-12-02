@@ -1,0 +1,16 @@
+{
+  "exe": "D:\\data\\programs\\AI\\CodeX\\prj_chessBot\\dist\\ChessBot.exe",
+  "bytes": 81899998,
+  "archive_style_json_count": 15,
+  "health": {
+    "status": "ok"
+  },
+  "engine": {
+    "configured": true,
+    "available": true,
+    "path": "C:\\Users\\lu_zzy\\AppData\\Local\\Temp\\_MEI171882\\stockfish.exe"
+  },
+  "presets_response_type": "dict",
+  "sampled_style_selected_move": "f3e3",
+  "sampled_style_candidate_count": 3
+}

@@ -1,0 +1,334 @@
+{
+  "player_name": "De Silva, Amaya",
+  "source_files": [
+    "Amaya_as_black.txt",
+    "Amaya_as_white.txt"
+  ],
+  "analysis_mode": "both_sides",
+  "sample": {
+    "games": 2,
+    "target_positions": 88,
+    "white_games": 1,
+    "black_games": 1
+  },
+  "ai_style_parameters": {
+    "white": {
+      "feature_preferences": {
+        "opening_first_move": 0.65,
+        "capture_when_available": 0.48,
+        "queen_trade": 0.5,
+        "castling": 0.8,
+        "simplification": 0.55,
+        "complexity": 0.48,
+        "king_attack": 0.35,
+        "piece_activity": 0.55,
+        "material_risk": 0.35,
+        "center_control": 0.7,
+        "checking_move": 0.35,
+        "threat_creation": 0.45
+      },
+      "feature_weights": {
+        "opening_first_move": 0.3,
+        "capture_when_available": 0.4,
+        "queen_trade": 0.15,
+        "castling": 0.65,
+        "simplification": 0.4,
+        "complexity": 0.35,
+        "king_attack": 0.45,
+        "piece_activity": 0.5,
+        "material_risk": 0.4,
+        "center_control": 0.6,
+        "checking_move": 0.3,
+        "threat_creation": 0.45
+      },
+      "style_summary": "白方样本采用1.e4，以法兰西防御交换变例进入对称中心结构。重视王的安全和常规子力发展，倾向先完成布局再争取主动。中局尝试通过子力活动和吃兵获取优势，但对王翼战术威胁的防御不足。整体表现为相对稳健、中心导向、主动进攻较少的风格。仅有一盘白方棋谱，不能确定这些特点是否稳定。",
+      "preferred_plans": [
+        "以1.e4作为白方开局候选，但保留其他首步选择",
+        "面对法兰西防御可选择交换变例",
+        "优先完成轻子发展并进行短易位",
+        "通过中心兵和协调子力建立稳固局面",
+        "在结构稳定后争取开放线和局部子力活动"
+      ],
+      "avoidances": [
+        "不主动偏好无充分准备的王翼攻王",
+        "不主动追求高风险弃子",
+        "不刻意制造极端复杂局面",
+        "避免将单盘中的战术防御失误模拟成稳定的风格偏好"
+      ],
+      "calibration_notes": [
+        "白方仅有1盘、33个目标走棋位置，所有风格参数均经过明显的中性收缩。",
+        "opening_first_move的客观样本为1.e4，频率100%，但单盘不足以确认长期稳定选择，因此AI参数设为0.65。",
+        "样本中采用法兰西防御交换变例，并在第16回合短易位。castling设置为0.8，但不视为稳定的百分之百偏好。",
+        "第21回合Bxa6显示愿意获取兵的收益，但不能单凭这一着判断为高物质风险风格。",
+        "第28回合g3之后遭到战术攻击并最终被将杀，属于局面处理结果，不直接等同于主动偏好复杂性或风险。",
+        "样本中未观察到白方主动将军，checking_move向中性收缩至0.35，而不是直接设为0。",
+        "queen_trade没有足够的直接决策证据，保持中性0.5。",
+        "capture_when_available与threat_creation属于近似风格估计，缺少完整合法走法及威胁机会枚举，不能解释为精确统计率。"
+      ]
+    },
+    "black": {
+      "feature_preferences": {
+        "opening_first_move": 0.65,
+        "capture_when_available": 0.5,
+        "queen_trade": 0.65,
+        "castling": 0.75,
+        "simplification": 0.7,
+        "complexity": 0.35,
+        "king_attack": 0.3,
+        "piece_activity": 0.55,
+        "material_risk": 0.3,
+        "center_control": 0.65,
+        "checking_move": 0.45,
+        "threat_creation": 0.45
+      },
+      "feature_weights": {
+        "opening_first_move": 0.3,
+        "capture_when_available": 0.4,
+        "queen_trade": 0.6,
+        "castling": 0.6,
+        "simplification": 0.75,
+        "complexity": 0.55,
+        "king_attack": 0.45,
+        "piece_activity": 0.5,
+        "material_risk": 0.5,
+        "center_control": 0.55,
+        "checking_move": 0.3,
+        "threat_creation": 0.4
+      },
+      "style_summary": "黑方样本以1...e5应对1.e4，采用对称中心布局。中局接受后交换并多次参与子力兑换，局面逐渐简化。整体没有持续主动攻王的迹象，更偏向传统发展、交换和结构性防守。后续残局中面对对方通路兵未能有效阻止升变。由于只有一盘样本，简化倾向具有一定观察依据，但不能认定为长期稳定风格。",
+      "preferred_plans": [
+        "面对1.e4优先考虑1...e5，但不锁定为唯一应对",
+        "正常发展轻子并争夺中心",
+        "在条件合适时接受后交换",
+        "通过子力兑换降低局面复杂程度",
+        "适时短易位确保王的安全",
+        "在残局中采用稳健的防守与子力协调计划"
+      ],
+      "avoidances": [
+        "不刻意保持高度战术复杂性",
+        "不主动追求无补偿的物质牺牲",
+        "不将攻王作为默认首要计划",
+        "不模拟明显的残局技术失误作为风格偏好"
+      ],
+      "calibration_notes": [
+        "黑方仅有1盘、55个目标走棋位置，所有风格参数均经过中性收缩。",
+        "第15回合Qxc7直接接受后交换，第19回合Bxd8、第23回合Nxd7、第30回合bxc5以及第46回合Rxc8继续参与兑换，支持一定的简化倾向。",
+        "simplification设为0.7，低于单盘直观上可能得到的极端判断，以防过拟合。",
+        "第20回合完成短易位，但时间偏晚，因此castling设为0.75，而不是接近1.0。",
+        "第31回合Ba5+、第37回合Be7+和第42回合Re6+体现局部将军行为，但没有形成持续主动攻王计划。",
+        "第48回合允许白方通路兵升变及后续被将杀，不能直接推断为偏好冒险。",
+        "queen_trade设为0.65是基于明确发生的一次后交换及整体简化模式，仍具有较大不确定性。",
+        "capture_when_available与threat_creation缺少完整机会枚举，参数仅为近似校准值。"
+      ]
+    }
+  },
+  "combined_profile": {
+    "games": 2,
+    "positions": 88,
+    "feature_schema_version": "1.1",
+    "by_side": {
+      "white": {
+        "games": 1,
+        "opening": {
+          "first_moves": {
+            "e4": 1
+          },
+          "lines": {
+            "French Defense, Exchange Variation": 1
+          }
+        },
+        "castling": {
+          "kingside": 1,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 31.0
+        },
+        "tendencies": {
+          "played_moves": 33,
+          "captures": 5,
+          "capture_opportunities": 0,
+          "captures_when_available": 0,
+          "queen_trades": 0,
+          "capture_rate": 0.1515,
+          "capture_when_available_rate": 0.0,
+          "queen_trade_rate": 0.0
+        },
+        "features": {
+          "opening_first_move": {
+            "profile_value": 1.0,
+            "weight": 0.3,
+            "confidence": 0.2,
+            "samples": 1
+          },
+          "capture_when_available": {
+            "profile_value": 0.5,
+            "weight": 0.4,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "queen_trade": {
+            "profile_value": 0.5,
+            "weight": 0.15,
+            "confidence": 0.1,
+            "samples": 1
+          },
+          "castling": {
+            "profile_value": 1.0,
+            "weight": 0.65,
+            "confidence": 0.3,
+            "samples": 1
+          },
+          "simplification": {
+            "profile_value": 0.6,
+            "weight": 0.4,
+            "confidence": 0.3,
+            "samples": 33
+          },
+          "complexity": {
+            "profile_value": 0.45,
+            "weight": 0.35,
+            "confidence": 0.25,
+            "samples": 33
+          },
+          "king_attack": {
+            "profile_value": 0.2,
+            "weight": 0.45,
+            "confidence": 0.35,
+            "samples": 33
+          },
+          "piece_activity": {
+            "profile_value": 0.6,
+            "weight": 0.5,
+            "confidence": 0.35,
+            "samples": 33
+          },
+          "material_risk": {
+            "profile_value": 0.3,
+            "weight": 0.4,
+            "confidence": 0.25,
+            "samples": 33
+          },
+          "center_control": {
+            "profile_value": 0.75,
+            "weight": 0.6,
+            "confidence": 0.45,
+            "samples": 15
+          },
+          "checking_move": {
+            "profile_value": 0.0,
+            "weight": 0.3,
+            "confidence": 0.4,
+            "samples": 33
+          },
+          "threat_creation": {
+            "profile_value": 0.4,
+            "weight": 0.45,
+            "confidence": 0.25,
+            "samples": 33
+          }
+        }
+      },
+      "black": {
+        "games": 1,
+        "opening": {
+          "first_moves": {
+            "e5": 1
+          },
+          "lines": {
+            "Four Knights Game with 4.a3": 1
+          }
+        },
+        "castling": {
+          "kingside": 1,
+          "queenside": 0,
+          "uncastled": 0,
+          "average_castle_ply": 40.0
+        },
+        "tendencies": {
+          "played_moves": 55,
+          "captures": 7,
+          "capture_opportunities": 0,
+          "captures_when_available": 0,
+          "queen_trades": 1,
+          "capture_rate": 0.1273,
+          "capture_when_available_rate": 0.0,
+          "queen_trade_rate": 1.0
+        },
+        "features": {
+          "opening_first_move": {
+            "profile_value": 1.0,
+            "weight": 0.3,
+            "confidence": 0.2,
+            "samples": 1
+          },
+          "capture_when_available": {
+            "profile_value": 0.5,
+            "weight": 0.4,
+            "confidence": 0.0,
+            "samples": 0
+          },
+          "queen_trade": {
+            "profile_value": 1.0,
+            "weight": 0.6,
+            "confidence": 0.3,
+            "samples": 1
+          },
+          "castling": {
+            "profile_value": 1.0,
+            "weight": 0.6,
+            "confidence": 0.3,
+            "samples": 1
+          },
+          "simplification": {
+            "profile_value": 0.8,
+            "weight": 0.75,
+            "confidence": 0.5,
+            "samples": 55
+          },
+          "complexity": {
+            "profile_value": 0.25,
+            "weight": 0.55,
+            "confidence": 0.4,
+            "samples": 55
+          },
+          "king_attack": {
+            "profile_value": 0.2,
+            "weight": 0.45,
+            "confidence": 0.35,
+            "samples": 55
+          },
+          "piece_activity": {
+            "profile_value": 0.55,
+            "weight": 0.5,
+            "confidence": 0.35,
+            "samples": 55
+          },
+          "material_risk": {
+            "profile_value": 0.2,
+            "weight": 0.5,
+            "confidence": 0.3,
+            "samples": 55
+          },
+          "center_control": {
+            "profile_value": 0.7,
+            "weight": 0.55,
+            "confidence": 0.4,
+            "samples": 15
+          },
+          "checking_move": {
+            "profile_value": 0.35,
+            "weight": 0.3,
+            "confidence": 0.45,
+            "samples": 55
+          },
+          "threat_creation": {
+            "profile_value": 0.4,
+            "weight": 0.4,
+            "confidence": 0.25,
+            "samples": 55
+          }
+        }
+      }
+    }
+  }
+}

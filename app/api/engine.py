@@ -10,6 +10,8 @@ from fastapi import APIRouter, Form, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.services.opening_presets import load_opening_presets
+from app.services.opening_report import generate_report
 from app.services.pgn_importer import import_pgn_stream
 from app.services.stockfish_engine import StockfishEngine, StockfishUnavailableError
 from app.services.style_analyzer import (
@@ -91,6 +93,12 @@ class StyleMoveRequest(CandidateMovesRequest):
     random_seed: int | None = None
 
 
+class PlayerMoveRequest(BaseModel):
+    fen: str = "startpos"
+    played_pgn_text: str = ""
+    player_move: str = Field(min_length=4, max_length=5)
+
+
 class PlayTurnFromPgnRequest(CandidateMovesRequest):
     player_move: str = Field(min_length=4, max_length=5, description="Player move in UCI notation.")
     pgn_text: str = Field(min_length=1)
@@ -110,6 +118,10 @@ class BotTurnFromPgnRequest(CandidateMovesRequest):
     style_weight: float = Field(default=0.30, ge=0, le=1)
     random_weight: float = Field(default=0.05, ge=0, le=1)
     random_seed: int | None = None
+    style_profile: StyleProfileRequest | None = None
+    style_side: Literal["auto", "white", "black"] = "auto"
+    previous_fen: str | None = None
+    previous_move: str | None = None
 
 
 class SaveGameRequest(BaseModel):
@@ -218,6 +230,12 @@ class GameStateResponse(BaseModel):
     status: str
 
 
+class PlayerMoveResponse(GameStateResponse):
+    player_move: str
+    player_san: str
+    player_move_number: int
+
+
 class PlayTurnFromPgnResponse(GameStateResponse):
     player_move: str
     player_san: str
@@ -230,6 +248,7 @@ class PlayTurnFromPgnResponse(GameStateResponse):
 
 
 class BotTurnFromPgnResponse(GameStateResponse):
+    player_move_analysis: PlayerMoveAnalysisResponse | None = None
     bot_move: str | None = None
     bot_san: str | None = None
     bot_candidates: list[ScoredStyleMoveResponse] = Field(default_factory=list)
@@ -242,6 +261,92 @@ class SaveGameResponse(BaseModel):
     result: str
     pgn_text: str
     best_replies_path: str | None = None
+
+
+class OpeningRequest(BaseModel):
+    moves_text: str = Field(default="", max_length=20000)
+    player_side: Literal["white", "black"] = "white"
+
+
+class OpeningReportRequest(BaseModel):
+    fen: str = Field(max_length=200)
+    played_pgn_text: str = Field(default="", max_length=20000)
+    preset_pgn_text: str = Field(default="", max_length=20000)
+    player_side: Literal["white", "black"]
+
+
+@router.post("/opening-report")
+def opening_report(request: OpeningReportRequest) -> dict:
+    played = prepare_opening(OpeningRequest(moves_text=request.played_pgn_text))
+    preset = prepare_opening(OpeningRequest(moves_text=request.preset_pgn_text))
+    moves = [item["uci"] for item in played["moves"]]
+    prefix = [item["uci"] for item in preset["moves"]]
+    if moves[:len(prefix)] != prefix or len(moves) < len(prefix):
+        raise HTTPException(422, "预设步骤与本局棋谱起点不一致。")
+    if len(moves) > 400:
+        raise HTTPException(422, "第一版报告最多分析 200 回合。")
+    if played["fen"] != _board_from_fen(request.fen).fen():
+        raise HTTPException(422, "棋谱与当前局面不一致，请重新开始本局后重试。")
+    board = chess.Board()
+    for move in moves:
+        board.push_uci(move)
+    try:
+        return generate_report(board, len(prefix), request.player_side == "white", settings.stockfish_path)
+    except StockfishUnavailableError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/opening-presets")
+def opening_presets() -> dict:
+    def validate(moves: str) -> object:
+        try:
+            return prepare_opening(OpeningRequest(moves_text=moves))
+        except HTTPException as exc:
+            raise ValueError(exc.detail) from exc
+
+    return load_opening_presets(validate)
+
+
+@router.post("/opening")
+def prepare_opening(request: OpeningRequest) -> dict:
+    """Validate every SAN token before exposing a playable opening position."""
+    text = request.moves_text.strip()
+    if re.search(r'\[\s*(FEN|SetUp)\b', text, re.I):
+        raise HTTPException(422, "指定开局必须从标准初始局面开始。")
+    text = re.sub(r'\[[^\]]*\]', ' ', text)
+    text = re.sub(r'\{[^}]*\}|;[^\n]*', ' ', text)
+    text = re.sub(r'\d+\.(?:\.\.)?', ' ', text)
+    board = chess.Board()
+    moves = []
+    frames = []
+    ended = False
+    for token in text.split():
+        if token in {"*", "1-0", "0-1", "1/2-1/2"}:
+            ended = True
+            continue
+        if re.fullmatch(r'\$\d+|[!?]+', token):
+            continue
+        side = "white" if board.turn else "black"
+        label = f"第 {board.fullmove_number} 回合{'白方' if board.turn else '黑方'}"
+        if ended or _is_game_finished(board):
+            raise HTTPException(422, f"{label}：终局后不能继续输入步骤（{token}）。")
+        try:
+            move = board.parse_san(token.rstrip('!?'))
+            if move not in board.legal_moves:
+                raise ValueError("Illegal move")
+        except ValueError as exc:
+            raise HTTPException(422, f"{label}的 {token} 不合法，请使用 SAN 棋谱格式。") from exc
+        moves.append({"side": side, "san": board.san(move), "uci": move.uci()})
+        board.push(move)
+        frames.append(_game_state(board).model_dump())
+    if request.moves_text.strip() and not moves:
+        raise HTTPException(422, "没有找到开局步骤，例如：1. e4 e5 2. Nf3 Nc6")
+    state = _game_state(board)
+    return {**state.model_dump(), "moves": moves, "frames": frames,
+            "next_actor": "finished" if state.is_game_over else
+                ("human" if state.turn == request.player_side else "bot")}
 
 
 def _board_from_fen(fen: str) -> chess.Board:
@@ -660,16 +765,25 @@ def _score_style_move(
     random_seed: int | None,
 ) -> StyleMoveResponse:
     engine = StockfishEngine(settings.stockfish_path)
+    skill_limited = skill_level is not None and skill_level < 20
 
     try:
-        candidates = _engine_candidate_moves(
-            engine,
-            board,
-            time_limit=time_limit or settings.stockfish_time_limit,
-            depth=depth or settings.stockfish_depth,
-            count=count,
-            skill_level=skill_level,
-        )
+        if skill_limited:
+            candidates = engine.sampled_candidates(
+                board,
+                time_limit=time_limit or settings.stockfish_time_limit,
+                depth=depth or settings.stockfish_depth,
+                skill_level=skill_level,
+            )
+        else:
+            candidates = _engine_candidate_moves(
+                engine,
+                board,
+                time_limit=time_limit or settings.stockfish_time_limit,
+                depth=depth or settings.stockfish_depth,
+                count=count,
+                skill_level=skill_level,
+            )
     except StockfishUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -683,6 +797,7 @@ def _score_style_move(
         weights=weights,
         style_side=style_side,
         random_seed=random_seed,
+        style_only=skill_limited,
     )
     selected = scored[0]
 
@@ -830,6 +945,23 @@ def style_move_from_pgn(
     )
 
 
+@router.post("/player-move", response_model=PlayerMoveResponse)
+def accept_player_move(request: PlayerMoveRequest) -> PlayerMoveResponse:
+    """Acknowledge a legal human move without doing any engine work."""
+    board = _board_from_fen_and_history(request.fen, request.played_pgn_text)
+    if _is_game_finished(board):
+        raise HTTPException(409, "Game is already over.")
+    move = _move_from_uci(request.player_move)
+    if move not in board.legal_moves:
+        raise HTTPException(422, f"Illegal move: {request.player_move}")
+    san, number = board.san(move), board.fullmove_number
+    board.push(move)
+    return PlayerMoveResponse(
+        **_game_state(board).model_dump(),
+        player_move=move.uci(), player_san=san, player_move_number=number,
+    )
+
+
 @router.post("/play-turn/from-pgn", response_model=PlayTurnFromPgnResponse)
 def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnResponse:
     board = _board_from_fen_and_history(request.fen, request.played_pgn_text)
@@ -913,7 +1045,23 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
     if _is_game_finished(board):
         raise HTTPException(status_code=409, detail="Game is already over.")
 
-    profile, active_style_side = _profile_for_request(request.pgn_text)
+    player_analysis = None
+    if (request.previous_fen is None) != (request.previous_move is None):
+        raise HTTPException(422, "Previous FEN and move must be supplied together.")
+    if request.previous_fen is not None:
+        previous = _board_from_fen(request.previous_fen)
+        move = _move_from_uci(request.previous_move)
+        if move not in previous.legal_moves:
+            raise HTTPException(422, "Previous player move is illegal.")
+        after = previous.copy()
+        after.push(move)
+        if after.fen() != board.fen():
+            raise HTTPException(422, "Previous player move does not match the current position.")
+        player_analysis = _player_move_analysis(
+            previous, move, time_limit=request.time_limit, depth=request.depth,
+        )
+
+    profile, active_style_side = _profile_for_request(request.pgn_text, request.style_profile)
     bot_response = _score_style_move(
         board,
         profile,
@@ -926,7 +1074,7 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
             style=request.style_weight,
             randomness=request.random_weight,
         ),
-        style_side=active_style_side or "auto",
+        style_side=active_style_side or request.style_side,
         random_seed=request.random_seed,
     )
     bot_move = chess.Move.from_uci(bot_response.selected_move)
@@ -943,6 +1091,7 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
     state = _game_state(board)
 
     return BotTurnFromPgnResponse(
+        player_move_analysis=player_analysis,
         fen=state.fen,
         turn=state.turn,
         legal_moves=state.legal_moves,
