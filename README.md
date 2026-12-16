@@ -285,3 +285,10 @@ opening_first_move, capture_when_available, queen_trade, castling,
 simplification, complexity, king_attack, piece_activity, material_risk,
 center_control, checking_move, threat_creation
 ```
+
+
+默认难度为 Expert，风格棋手默认“引擎风格 / Engine Style”，权重为引擎 1、风格 0。
+两个权重双向联动，总和始终为 1；界面不再提供随机权重，游戏请求固定随机权重为 0。
+选择引擎风格重置权重为 1:0；选择棋手时，仅在当前权重为 1:0 时调整为 0.6:0.4。
+引擎风格忽略已保存的棋手画像；低难度使用第一次原生等级采样的走法，不按棋手风格重选。
+API 新增可选 `engine_style`（默认 false），原有 API 权重与画像选择默认行为保持兼容。

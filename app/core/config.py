@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     stockfish_path: Path | None = Field(default_factory=default_stockfish_path)
     stockfish_depth: int = Field(default=12, ge=1, le=30)
-    stockfish_time_limit: float = Field(default=0.2, gt=0, le=10)
+    stockfish_time_limit: float = Field(default=0.5, gt=0, le=10)
     openai_api_key: str = Field(default="")
     openai_model: str = Field(default="gpt-4o-mini")
     gemini_api_key: str = Field(default="")

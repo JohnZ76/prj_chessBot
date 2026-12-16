@@ -418,7 +418,7 @@ def home() -> str:
         <label title="选择要模仿的目标棋手。Choose the target player style profile.">
           风格棋手 / Style player
           <select id="target-player" title="选择要模仿的目标棋手。Choose the target player style profile.">
-            <option value="">Loading target players...</option>
+            <option value="">引擎风格 / Engine Style</option>
           </select>
         </label>
         <div id="target-player-note" class="log">Loading target player styles.</div>
@@ -460,10 +460,10 @@ def home() -> str:
             Bot 难度 / Bot difficulty
             <select id="bot-difficulty" title="选择 Bot 难度。Easy 使用 Stockfish Skill Level 5；Medium 使用 10；Medium+ 使用 12；Hard 使用 15；Expert 使用满血 Stockfish。Choose bot difficulty. Easy uses Stockfish Skill Level 5; Medium uses 10; Medium+ uses 12; Hard uses 15; Expert uses full-strength Stockfish.">
               <option value="5">Easy / 简单</option>
-              <option value="10" selected>Medium / 中等</option>
+              <option value="10">Medium / 中等</option>
               <option value="12">Medium+ / 中等偏难</option>
               <option value="15">Hard / 困难</option>
-              <option value="20">Expert / 专家（满血）</option>
+              <option value="20" selected>Expert / 专家（满血）</option>
             </select>
           </label>
           <label title="范围：5 到 10。候选步数越多，机器人会比较更多可能走法，但耗时略高。Range: 5 to 10. More candidates means the bot compares more possible moves, with slightly more cost.">
@@ -472,28 +472,18 @@ def home() -> str:
           </label>
           <label title="范围：0.01 到 10 秒。每步给 Stockfish 的思考时间；越大通常越强但等待更久。Range: 0.01 to 10 seconds. Thinking time per move for Stockfish; higher is usually stronger but slower.">
             思考时间 / Time limit (0.01 ~ 10 秒 / sec)
-            <input id="time-limit" type="number" min="0.01" max="10" step="0.01" value="0.2" placeholder="0.01 ~ 10" title="每步给 Stockfish 的思考时间；越大通常越强但等待更久。Thinking time per move for Stockfish; higher is usually stronger but slower.">
+            <input id="time-limit" type="number" min="0.01" max="10" step="0.01" value="0.5" placeholder="0.01 ~ 10" title="单次搜索时间上限，默认 0.5 秒；与深度上限先达到者结束搜索。Per-search time limit, default 0.5 seconds; search stops when either time or depth limit is reached.">
           </label>
         </div>
         <p class="muted">简单至困难：在所选难度的走法中按棋手风格选择，每步可能等待数秒。候选数量和下方权重仅用于专家档。<br>Easy to Hard: choose by player style among moves sampled at the selected difficulty; replies may take several seconds. Candidate count and weights below apply only to Expert.</p>
         <div class="grid">
           <label title="范围：0 到 1。引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Range: 0 to 1. Engine strength weight; closer to 1 favors Stockfish recommendations more.">
             引擎权重 / Engine weight (0 ~ 1)
-            <input id="engine-weight" type="number" min="0" max="1" step="0.01" value="0.35" placeholder="0 ~ 1" title="引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Engine strength weight; closer to 1 favors Stockfish recommendations more.">
+            <input id="engine-weight" type="number" min="0" max="1" step="0.01" value="1" placeholder="0 ~ 1" title="引擎强度权重；越接近 1，越偏向 Stockfish 推荐。Engine strength weight; closer to 1 favors Stockfish recommendations more.">
           </label>
           <label title="范围：0 到 1。风格模仿权重；越接近 1，越偏向 PGN 中的走棋习惯。Range: 0 to 1. Style imitation weight; closer to 1 favors the PGN player's habits more.">
             风格权重 / Style weight (0 ~ 1)
-            <input id="style-weight" type="number" min="0" max="1" step="0.01" value="0.60" placeholder="0 ~ 1" title="风格模仿权重；越接近 1，越偏向 PGN 中的走棋习惯。Style imitation weight; closer to 1 favors the PGN player's habits more.">
-          </label>
-        </div>
-        <div class="grid">
-          <label title="范围：0 到 1。随机性权重；越高越不可预测，但棋力可能下降。Range: 0 to 1. Randomness weight; higher is less predictable but may weaken play.">
-            随机权重 / Random weight (0 ~ 1)
-            <input id="random-weight" type="number" min="0" max="1" step="0.01" value="0.05" placeholder="0 ~ 1" title="随机性权重；越高越不可预测，但棋力可能下降。Randomness weight; higher is less predictable but may weaken play.">
-          </label>
-          <label title="范围：任意整数，可留空。填写后同一局面和参数会产生可复现的随机结果。Range: any integer, optional. Set it to make randomness reproducible for the same position and parameters.">
-            随机种子 / Random seed (整数或留空 / integer or blank)
-            <input id="random-seed" type="number" placeholder="可选 / optional" title="填写后同一局面和参数会产生可复现的随机结果。Set it to make randomness reproducible for the same position and parameters.">
+            <input id="style-weight" type="number" min="0" max="1" step="0.01" value="0" placeholder="0 ~ 1" title="风格模仿权重；越接近 1，越偏向 PGN 中的走棋习惯。Style imitation weight; closer to 1 favors the PGN player's habits more.">
           </label>
         </div>
         <div id="log" class="log">Select a white piece, then choose a destination square.</div>
@@ -541,7 +531,6 @@ def home() -> str:
     const incrementSecondsEl = document.querySelector("#increment-seconds");
     const engineWeightEl = document.querySelector("#engine-weight");
     const styleWeightEl = document.querySelector("#style-weight");
-    const randomWeightEl = document.querySelector("#random-weight");
     const targetPlayerEl = document.querySelector("#target-player");
     const targetPlayerNoteEl = document.querySelector("#target-player-note");
     const promotionEl = document.querySelector("#promotion");
@@ -695,12 +684,20 @@ def home() -> str:
     document.querySelector("#analyze-style").addEventListener("click", analyzeStyleProfile);
     document.querySelector("#confirm-manual-style").addEventListener("click", confirmManualStyle);
     styleWeightEl.addEventListener("input", syncEngineWeightFromStyle);
+    engineWeightEl.addEventListener("input", syncStyleWeightFromEngine);
     document.querySelector("#bot-difficulty").addEventListener("change", updateDifficultyControls);
     updateDifficultyControls();
     styleToolEl.addEventListener("change", () => {
       manualStylePanelEl.style.display = styleToolEl.value === "manual" ? "grid" : "none";
     });
     targetPlayerEl.addEventListener("change", () => {
+      if (!targetPlayerEl.value) {
+        engineWeightEl.value = "1";
+        styleWeightEl.value = "0";
+      } else if (Number(engineWeightEl.value) === 1 && Number(styleWeightEl.value) === 0) {
+        engineWeightEl.value = "0.6";
+        styleWeightEl.value = "0.4";
+      }
       activateSelectedTargetPlayer();
     });
     playerSideEl.addEventListener("change", () => {
@@ -738,18 +735,7 @@ def home() -> str:
         }
 
         const players = body.players || [];
-        targetPlayerEl.innerHTML = "";
-        if (players.length === 0) {
-          const option = document.createElement("option");
-          option.value = "";
-          option.textContent = "No target players found";
-          targetPlayerEl.appendChild(option);
-          targetPlayerEl.disabled = true;
-          targetPlayerNoteEl.textContent = "No target player profiles were found under target_player_styles.";
-          styleAnalysisResultEl.value = "No target player profiles found.";
-          return;
-        }
-
+        targetPlayerEl.innerHTML = '<option value="">引擎风格 / Engine Style</option>';
         for (const player of players) {
           const option = document.createElement("option");
           option.value = player.name;
@@ -768,6 +754,7 @@ def home() -> str:
       const playerName = targetPlayerEl.value;
       if (!playerName) {
         activeTargetPlayerProfile = null;
+        styleAnalysisResultEl.value = "引擎风格 / Engine Style";
         updateTargetPlayerNote();
         return;
       }
@@ -782,11 +769,13 @@ def home() -> str:
           throw new Error(body.detail || "Activating target player failed");
         }
 
+        if (targetPlayerEl.value !== playerName) return;
         activeTargetPlayerProfile = body;
         styleAnalysisResultEl.value = formatTargetPlayerProfileResult(body);
         updateTargetPlayerNote();
         statusEl.textContent = "Target player style ready.";
       } catch (error) {
+        if (targetPlayerEl.value !== playerName) return;
         activeTargetPlayerProfile = null;
         targetPlayerNoteEl.innerHTML = `<span class="error">${escapeHtml(error.message)}</span>`;
         styleAnalysisResultEl.value = `Target player activation failed\n${error.message}`;
@@ -795,7 +784,7 @@ def home() -> str:
 
     function updateTargetPlayerNote() {
       if (!activeTargetPlayerProfile) {
-        targetPlayerNoteEl.textContent = "No active target player style.";
+        targetPlayerNoteEl.textContent = "引擎风格 / Engine Style";
         return;
       }
       const botSide = playerSideEl.value === "white" ? "black" : "white";
@@ -1141,7 +1130,7 @@ def home() -> str:
           body: JSON.stringify({
             moves_text: pgnMoveListEl.value,
             player_side: playerSideEl.value,
-            target_player_name: targetPlayerEl.value || "Unknown",
+            target_player_name: targetPlayerEl.value || "Engine Style",
             bot_difficulty: botDifficultyLabel(),
             is_game_over: game.isGameOver || Boolean(clocks.flagged),
             result: result,
@@ -1173,7 +1162,7 @@ def home() -> str:
 
     function updateDifficultyControls() {
       const limited = Number(document.querySelector("#bot-difficulty").value) < 20;
-      for (const control of [engineWeightEl, styleWeightEl, randomWeightEl, document.querySelector("#count")]) {
+      for (const control of [engineWeightEl, styleWeightEl, document.querySelector("#count")]) {
         control.disabled = limited;
       }
     }
@@ -1393,12 +1382,9 @@ def home() -> str:
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),
         style_weight: Number(document.querySelector("#style-weight").value),
-        random_weight: Number(document.querySelector("#random-weight").value)
+        random_weight: 0,
+        engine_style: document.querySelector("#target-player").value === ""
       };
-      const randomSeed = document.querySelector("#random-seed").value;
-      if (randomSeed) {
-        payload.random_seed = Number(randomSeed);
-      }
 
       try {
         const response = await fetch("/engine/player-move", {
@@ -1471,12 +1457,9 @@ def home() -> str:
         time_limit: Number(document.querySelector("#time-limit").value),
         engine_weight: Number(document.querySelector("#engine-weight").value),
         style_weight: Number(document.querySelector("#style-weight").value),
-        random_weight: Number(document.querySelector("#random-weight").value)
+        random_weight: 0,
+        engine_style: document.querySelector("#target-player").value === ""
       };
-      const randomSeed = document.querySelector("#random-seed").value;
-      if (randomSeed) {
-        payload.random_seed = Number(randomSeed);
-      }
       if (!pendingBotTurn) {
         pendingBotTurn = {payload, player: null};
       }
@@ -1696,17 +1679,15 @@ def home() -> str:
     }
 
     function syncEngineWeightFromStyle() {
-      if (styleWeightEl.value === "") {
-        return;
-      }
-
-      const randomWeight = clampNumber(Number(randomWeightEl.value), 0, 1, 0);
-      const maxStyleWeight = Math.max(0, 1 - randomWeight);
-      const styleWeight = clampNumber(Number(styleWeightEl.value), 0, maxStyleWeight, 0);
-      const engineWeight = Math.max(0, 1 - styleWeight - randomWeight);
-
+      const styleWeight = clampNumber(Number(styleWeightEl.value), 0, 1, 0);
       styleWeightEl.value = formatWeightInput(styleWeight);
+      engineWeightEl.value = formatWeightInput(1 - Number(styleWeightEl.value));
+    }
+
+    function syncStyleWeightFromEngine() {
+      const engineWeight = clampNumber(Number(engineWeightEl.value), 0, 1, 1);
       engineWeightEl.value = formatWeightInput(engineWeight);
+      styleWeightEl.value = formatWeightInput(1 - Number(engineWeightEl.value));
     }
 
     function appendBotOnlyPgnMove(body, botSide) {

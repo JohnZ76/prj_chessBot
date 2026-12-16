@@ -68,10 +68,10 @@ def test_home_page_has_pgn_text_form() -> None:
     assert 'id="bot-difficulty"' in response.text
     assert "Bot 难度 / Bot difficulty" in response.text
     assert '<option value="5">Easy / 简单</option>' in response.text
-    assert '<option value="10" selected>Medium / 中等</option>' in response.text
+    assert '<option value="10">Medium / 中等</option>' in response.text
     assert '<option value="12">Medium+ / 中等偏难</option>' in response.text
     assert '<option value="15">Hard / 困难</option>' in response.text
-    assert '<option value="20">Expert / 专家（满血）</option>' in response.text
+    assert '<option value="20" selected>Expert / 专家（满血）</option>' in response.text
     assert "skill_level: Number(document.querySelector(\"#bot-difficulty\").value)" in response.text
     assert "bot_difficulty: botDifficultyLabel()" in response.text
     assert "function botDifficultyLabel()" in response.text

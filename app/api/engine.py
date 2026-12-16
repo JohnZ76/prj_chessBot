@@ -103,6 +103,7 @@ class PlayTurnFromPgnRequest(CandidateMovesRequest):
     player_move: str = Field(min_length=4, max_length=5, description="Player move in UCI notation.")
     pgn_text: str = Field(min_length=1)
     played_pgn_text: str = ""
+    engine_style: bool = False
     style_profile: StyleProfileRequest | None = None
     style_side: Literal["auto", "white", "black"] = "auto"
     engine_weight: float = Field(default=0.65, ge=0, le=1)
@@ -118,6 +119,7 @@ class BotTurnFromPgnRequest(CandidateMovesRequest):
     style_weight: float = Field(default=0.30, ge=0, le=1)
     random_weight: float = Field(default=0.05, ge=0, le=1)
     random_seed: int | None = None
+    engine_style: bool = False
     style_profile: StyleProfileRequest | None = None
     style_side: Literal["auto", "white", "black"] = "auto"
     previous_fen: str | None = None
@@ -488,7 +490,13 @@ def _to_style_profile_from_dict(profile: dict[str, object]) -> StyleProfile:
 def _profile_for_request(
     pgn_text: str,
     request_profile: StyleProfileRequest | None = None,
+    *,
+    engine_style: bool = False,
 ) -> tuple[StyleProfile, Literal["white", "black"] | None]:
+    if engine_style:
+        return _to_style_profile(StyleProfileRequest(by_side={
+            "white": SideStyleProfileRequest(), "black": SideStyleProfileRequest(),
+        })), None
     active_profile = load_active_style_profile()
     if active_profile is not None:
         profile_dict, active_style_side = active_profile
@@ -761,6 +769,7 @@ def _score_style_move(
     depth: int | None,
     skill_level: int | None,
     weights: StyleWeights,
+    engine_style: bool = False,
     style_side: StyleSide,
     random_seed: int | None,
 ) -> StyleMoveResponse:
@@ -790,6 +799,10 @@ def _score_style_move(
     if not candidates:
         raise HTTPException(status_code=409, detail="Stockfish did not return candidate moves.")
 
+    if engine_style and skill_limited:
+        # Keep the first native skill-level reply, without style reranking.
+        candidates = candidates[:1]
+
     scored = score_style_moves(
         board,
         candidates,
@@ -797,7 +810,7 @@ def _score_style_move(
         weights=weights,
         style_side=style_side,
         random_seed=random_seed,
-        style_only=skill_limited,
+        style_only=skill_limited and not engine_style,
     )
     selected = scored[0]
 
@@ -981,7 +994,10 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
     player_san = board.san(player_move)
     board.push(player_move)
 
-    profile, active_style_side = _profile_for_request(request.pgn_text, request.style_profile)
+    profile, active_style_side = _profile_for_request(
+        request.pgn_text, request.style_profile,
+        **({"engine_style": True} if request.engine_style else {}),
+    )
     bot_candidates: list[ScoredStyleMoveResponse] = []
     bot_move_uci: str | None = None
     bot_san: str | None = None
@@ -995,6 +1011,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
             time_limit=request.time_limit,
             depth=request.depth,
             skill_level=request.skill_level,
+            engine_style=request.engine_style,
             weights=StyleWeights(
                 engine=request.engine_weight,
                 style=request.style_weight,
@@ -1061,7 +1078,10 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
             previous, move, time_limit=request.time_limit, depth=request.depth,
         )
 
-    profile, active_style_side = _profile_for_request(request.pgn_text, request.style_profile)
+    profile, active_style_side = _profile_for_request(
+        request.pgn_text, request.style_profile,
+        **({"engine_style": True} if request.engine_style else {}),
+    )
     bot_response = _score_style_move(
         board,
         profile,
@@ -1069,6 +1089,7 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
         time_limit=request.time_limit,
         depth=request.depth,
         skill_level=request.skill_level,
+        engine_style=request.engine_style,
         weights=StyleWeights(
             engine=request.engine_weight,
             style=request.style_weight,

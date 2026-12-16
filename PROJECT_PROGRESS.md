@@ -1,5 +1,19 @@
 # ChessBot Project Progress
 
+## 2026-12-16: Engine style and gameplay defaults
+
+- Default UI: Expert, Engine Style, engine/style weights 1:0, search time 0.5s.
+- Both weight inputs maintain a sum of 1. Selecting Engine Style resets 1:0;
+  selecting a player changes only 1:0 to 0.6:0.4 and preserves other ratios.
+- Removed random controls; UI requests always send random_weight=0. Engine Style
+  bypasses persisted player profiles and retains the first native low-skill reply.
+- Added optional engine_style flag; existing API defaults remain compatible.
+- Validation: 206 passed; the same 12 previously documented legacy difficulty
+  tests fail. Added five checks for defaults, JavaScript syntax, weight events,
+  player transitions, persisted-profile isolation and skill-specific selection.
+- Rebuilt dist/ChessBot.exe with bundled Stockfish and external opening list.
+
+
 ## 2026-11-28: Editable opening list beside the exe
 
 - Frozen builds read `opening_presets.json` beside `sys.executable`, independent
