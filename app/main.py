@@ -550,6 +550,10 @@ def home() -> str:
     let botFeatureMoveCount = 0;
     let moveHistory = [];
     let bestReplyHistory = [];
+    function newGameId() {
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+    }
+    let decisionGameId = newGameId();
     let activeTargetPlayerProfile = null;
     let gameStarted = false;
     let gamePlayerSide = "white";
@@ -920,6 +924,7 @@ def home() -> str:
       botFeatureLogEl.value = "";
       moveHistory = [];
       bestReplyHistory = [];
+      decisionGameId = newGameId();
       pgnMoveListEl.value = "";
       logEl.textContent = "Select a white piece, then choose a destination square.";
       statusEl.textContent = "White to move.";
@@ -1128,6 +1133,7 @@ def home() -> str:
           method: "POST",
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
+            game_id: decisionGameId,
             moves_text: pgnMoveListEl.value,
             player_side: playerSideEl.value,
             target_player_name: targetPlayerEl.value || "Engine Style",
@@ -1373,6 +1379,7 @@ def home() -> str:
       render();
 
       const payload = {
+        game_id: decisionGameId,
         fen: game.fen,
         player_move: move,
         pgn_text: document.querySelector("#pgn-text").value,
@@ -1449,6 +1456,7 @@ def home() -> str:
       render();
 
       const payload = {
+        game_id: decisionGameId,
         fen: game.fen,
         pgn_text: document.querySelector("#pgn-text").value,
         played_pgn_text: pgnMoveListEl.value,

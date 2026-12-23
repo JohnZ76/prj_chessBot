@@ -1,5 +1,19 @@
 # ChessBot Project Progress
 
+## 2026-12-23: Move decision audit logs
+
+- Persist actual selection inputs, raw candidates/search metadata, profile and component
+  scores, filtered moves, final ordering and tie-break reason as per-game JSONL.
+- UI keeps one game ID through bot retries and creates a new ID on new games.
+  PGN saves export a matching `_decisions.jsonl` attachment and game-ID header.
+- Search calls, budgets and selection rules are unchanged. Logging/export errors
+  are reported server-side without preventing moves or PGN saves.
+- Validation: 213 passed; the same 12 pre-existing legacy difficulty tests fail.
+  Real Stockfish 17.1 replay verified the 13.Nf3 position, all 10 candidates,
+  actual search depth and tie-break reason against the returned move.
+- Includes source/code fingerprints (also available in frozen builds), engine ID/options,
+  low-skill samples and their stop reason. No extra engine searches are performed.
+
 ## 2026-12-16: Engine style and gameplay defaults
 
 - Default UI: Expert, Engine Style, engine/style weights 1:0, search time 0.5s.

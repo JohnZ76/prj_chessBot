@@ -2,6 +2,8 @@ from datetime import datetime
 from io import StringIO
 from pathlib import Path
 import re
+from dataclasses import asdict
+from time import perf_counter
 from typing import Literal
 
 import chess
@@ -10,6 +12,7 @@ from fastapi import APIRouter, Form, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.services.decision_log import write_decision, export_decisions
 from app.services.opening_presets import load_opening_presets
 from app.services.opening_report import generate_report
 from app.services.pgn_importer import import_pgn_stream
@@ -30,6 +33,7 @@ router = APIRouter(prefix="/engine", tags=["engine"])
 
 
 class BestMoveRequest(BaseModel):
+    game_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     fen: str = Field(
         default="startpos",
         description='Use "startpos" or a valid FEN position.',
@@ -127,6 +131,7 @@ class BotTurnFromPgnRequest(CandidateMovesRequest):
 
 
 class SaveGameRequest(BaseModel):
+    game_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
     moves_text: str = Field(min_length=1)
     player_side: Literal["white", "black"]
     target_player_name: str = Field(default="Unknown", min_length=1)
@@ -263,6 +268,7 @@ class SaveGameResponse(BaseModel):
     result: str
     pgn_text: str
     best_replies_path: str | None = None
+    decision_log_path: str | None = None
 
 
 class OpeningRequest(BaseModel):
@@ -772,7 +778,9 @@ def _score_style_move(
     engine_style: bool = False,
     style_side: StyleSide,
     random_seed: int | None,
+    game_id: str | None = None,
 ) -> StyleMoveResponse:
+    started = perf_counter()
     engine = StockfishEngine(settings.stockfish_path)
     skill_limited = skill_level is not None and skill_level < 20
 
@@ -799,6 +807,7 @@ def _score_style_move(
     if not candidates:
         raise HTTPException(status_code=409, detail="Stockfish did not return candidate moves.")
 
+    raw_candidates = candidates
     if engine_style and skill_limited:
         # Keep the first native skill-level reply, without style reranking.
         candidates = candidates[:1]
@@ -813,6 +822,18 @@ def _score_style_move(
         style_only=skill_limited and not engine_style,
     )
     selected = scored[0]
+    style_only = skill_limited and not engine_style
+    mode = "first_native_reply" if engine_style and skill_limited else "style_only" if style_only else "weighted"
+    write_decision(
+        board=board, engine=engine, candidates=raw_candidates, scored=scored,
+        profile=profile, game_id=game_id, mode=mode, elapsed=perf_counter() - started,
+        parameters={"count": count, "time_limit": time_limit or settings.stockfish_time_limit,
+                    "depth": depth or settings.stockfish_depth, "skill_level": skill_level,
+                    "engine_style": engine_style, "style_side": style_side,
+                    "resolved_style_side": selected.style_side, "random_seed": random_seed,
+                    "requested_weights": asdict(weights),
+                    "effective_weights": asdict(StyleWeights(0, 1, 0) if style_only else weights.normalized())},
+    )
 
     return StyleMoveResponse(
         fen=board.fen(),
@@ -909,6 +930,7 @@ def style_move(request: StyleMoveRequest) -> StyleMoveResponse:
         ),
         style_side=request.style_side,
         random_seed=request.random_seed,
+        **({"game_id": request.game_id} if request.game_id else {}),
     )
 
 
@@ -1019,6 +1041,7 @@ def play_turn_from_pgn(request: PlayTurnFromPgnRequest) -> PlayTurnFromPgnRespon
             ),
             style_side=active_style_side or request.style_side,
             random_seed=request.random_seed,
+            **({"game_id": request.game_id} if request.game_id else {}),
         )
         bot_move = chess.Move.from_uci(bot_response.selected_move)
         bot_move_number = board.fullmove_number
@@ -1097,6 +1120,7 @@ def bot_turn_from_pgn(request: BotTurnFromPgnRequest) -> BotTurnFromPgnResponse:
         ),
         style_side=active_style_side or request.style_side,
         random_seed=request.random_seed,
+        **({"game_id": request.game_id} if request.game_id else {}),
     )
     bot_move = chess.Move.from_uci(bot_response.selected_move)
     bot_move_number = board.fullmove_number
@@ -1142,6 +1166,8 @@ def save_game(request: SaveGameRequest) -> SaveGameResponse:
     moves_text = _moves_text_with_result(request.moves_text, result)
 
     pgn_lines = _pgn_headers(request, saved_at, result)
+    if request.game_id:
+        pgn_lines.append(f'[ChessBotGameId "{request.game_id}"]')
     if request.final_status:
         pgn_lines.append(f'[Termination "{request.final_status.strip()}"]')
     pgn_lines.extend(["", moves_text, ""])
@@ -1156,7 +1182,9 @@ def save_game(request: SaveGameRequest) -> SaveGameResponse:
             encoding="utf-8",
         )
 
+    decision_log_path = export_decisions(request.game_id, save_path)
     return SaveGameResponse(
+        decision_log_path=decision_log_path,
         saved_path=str(save_path),
         result=result,
         pgn_text=pgn_text,

@@ -59,6 +59,8 @@ async function playBotOpeningMove() {{
   assert.deepEqual(sans, [...opening.moves.map(move => move.san), ...botTurns.map(() => 'reply')]);
 }})().catch(error => {{console.error(error); process.exitCode = 1;}});
 """
+    page = home()
+    script = page[page.index("    function newGameId()"):page.index("    let decisionGameId = newGameId();") + len("    let decisionGameId = newGameId();")] + script
     result = subprocess.run([shutil.which("node"), "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -116,6 +118,8 @@ async function fetch(url) {{
   if ({json.dumps(mode)} === 'failure') assert.ok(openingPresetsNoteEl.textContent.includes('仍可自定义'));
 }})().catch(error => {{console.error(error); process.exitCode = 1;}});
 """
+    page = home()
+    script = page[page.index("    function newGameId()"):page.index("    let decisionGameId = newGameId();") + len("    let decisionGameId = newGameId();")] + script
     result = subprocess.run([shutil.which("node"), "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -185,6 +189,8 @@ render = () => {{originalRender(); frames.push(game.fen);}};
   if ({json.dumps(invalid)}) assert.equal(logEl.textContent, 'invalid SAN');
 }})().catch(error => {{console.error(error); process.exitCode = 1;}});
 """
+    page = home()
+    script = page[page.index("    function newGameId()"):page.index("    let decisionGameId = newGameId();") + len("    let decisionGameId = newGameId();")] + script
     result = subprocess.run([shutil.which("node"), "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -247,5 +253,7 @@ formatOpeningReport = body => JSON.stringify(body);
   assert.equal(elements['#opening-report-panel'].hidden, true);
 }})().catch(error => {{console.error(error); process.exitCode = 1;}});
 """
+    page = home()
+    script = page[page.index("    function newGameId()"):page.index("    let decisionGameId = newGameId();") + len("    let decisionGameId = newGameId();")] + script
     result = subprocess.run([shutil.which("node"), "-e", script], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

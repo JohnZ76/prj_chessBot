@@ -123,6 +123,7 @@ RECORDS
  assert.equal(isBusy,true);
  assert.equal(clocks.runningSide,oppositeSide(side));
  assert.match(botMoveEl.textContent,/Thinking/);
+ assert.equal(botRequests[0].game_id,decisionGameId);
  assert.equal(botRequests[0].fen,player.fen);
  assert.equal(botRequests[0].previous_fen,INITIAL);
  assert.equal(botRequests[0].previous_move,HUMAN);
@@ -148,6 +149,8 @@ RECORDS
 })().catch(e=>{console.error(e);process.exitCode=1;});
 '''
     for key,value in [('FUNCTIONS',functions),('APPEND',append),('RECORDS',records),('SIDE',json.dumps(side)),('MODE',json.dumps(mode)),('PLAYER',json.dumps(player)),('REPLY',json.dumps(reply)),('INITIAL',json.dumps(initial)),('HUMAN',json.dumps(human))]: script=script.replace(key,value)
+    page = home()
+    script = page[page.index("    function newGameId()"):page.index("    let decisionGameId = newGameId();") + len("    let decisionGameId = newGameId();")] + script
     result=subprocess.run([shutil.which('node'),'-e',script],capture_output=True,text=True)
     assert result.returncode==0,result.stderr
 
